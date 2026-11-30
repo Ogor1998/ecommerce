@@ -210,13 +210,14 @@ export default function AdminProducts() {
             {/* ── Header Strip ── */}
             <Stack
                 direction={{ xs: 'column', sm: 'row' }}
-                justifyContent="space-between"
+                // justifyContent="space-between"
                 alignItems={{ xs: 'flex-start', sm: 'center' }}
                 spacing={2}
-                sx={{ mb: 3 }}
+                sx={{ mb: 3, width: '100%', justifyContent: "space-between" }}
+
 
             >
-                <Box>
+                <Box sx={{ display: 'flex', marginRight: 'auto', flexDirection: 'column' }}>
                     <Typography variant="h5" fontWeight={700} color="text.primary">
                         Products
                     </Typography>

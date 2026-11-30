@@ -1,6 +1,8 @@
 const Product = require('../models/Product')
-const { uploadToCloudinary } = require('../cloudinary')
+const { deleteFromCloudinary, uploadToCloudinary } = require('../cloudinary')
+
 const { SORTS, escapeRegex } = require('../utils/productFilters')
+const { getCloudinaryPublicId } = require('../utils/getCloudinaryPublicId')
 
 
 
@@ -131,23 +133,49 @@ module.exports.createProduct = async (req, res) => {
 }
 
 module.exports.updateProduct = async (req, res) => {
-    const { id } = req.params;
-    const updateProd = { ...req.body };
-    const product = await Product.findByIdAndUpdate(id, { updateProd }, {
-        returnDocument: 'after',
-        runValidators: true
-    });
+    const { slug } = req.params;
+    const { name, slug: newSlug, category, price, description, stock, isActive } = req.body;
+
+    const product = await Product.findOne({ slug });
     if (!product) {
-        return res.status(404).json({
-            message: 'Product not found'
-        })
+        return res.status(404).json({ message: 'Product not found' });
     }
+
+    const rawExisting = req.body.existingImages;
+    const keptImages = Array.isArray(rawExisting)
+        ? rawExisting
+        : rawExisting
+            ? [rawExisting]
+            : [];
+
+    // 1. Delete removed images from Cloudinary
+    const removedImages = product.images.filter((url) => !keptImages.includes(url));
+    await Promise.all(removedImages.map((url) => deleteFromCloudinary(url)));
+
+    // 2. Upload newly added memory-buffer files to Cloudinary
+    const uploadedResults = await Promise.all(
+        (req.files || []).map((file) => uploadToCloudinary(file.buffer, file.mimetype))
+    );
+    const newImageUrls = uploadedResults.map((result) => result.secure_url);
+
+    // 3. Update fields & save once
+    if (name !== undefined) product.name = name;
+    if (newSlug !== undefined) product.slug = newSlug;
+    if (category !== undefined) product.category = category;
+    if (price !== undefined) product.price = Number(price);
+    if (description !== undefined) product.description = description;
+    if (stock !== undefined) product.stock = Number(stock);
+    if (isActive !== undefined) product.isActive = isActive === 'true' || isActive === true;
+
+    product.images = [...keptImages, ...newImageUrls];
+
+    await product.save();
 
     res.json({
         message: 'Product updated successfully',
-        updateProd
-    })
-}
+        product,
+    });
+};
 
 module.exports.softDeleteProduct = async (req, res) => {
     const { id } = req.params;

@@ -5,17 +5,15 @@ import {
     IconButton,
     Paper,
     Grid,
-    Stack,
 } from '@mui/material';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import AddPhotoAlternateIcon from '@mui/icons-material/AddPhotoAlternate';
 import DeleteIcon from '@mui/icons-material/Delete';
 
-// Reusable single slot component
 const ImageSlot = ({
     label,
     image,
-    onDropFile,
+    onDropFiles,
     onRemove,
     isPrimary = false,
 }) => {
@@ -34,18 +32,21 @@ const ImageSlot = ({
     const handleDrop = (e) => {
         e.preventDefault();
         setIsDragging(false);
-        const file = e.dataTransfer.files?.[0];
-        if (file && file.type.startsWith('image/')) {
-            onDropFile(file);
+        const files = Array.from(e.dataTransfer.files || []).filter((f) =>
+            f.type.startsWith('image/')
+        );
+        if (files.length > 0) {
+            onDropFiles(files);
         }
     };
 
     const handleFileChange = (e) => {
-        const file = e.target.files?.[0];
-        if (file && file.type.startsWith('image/')) {
-            onDropFile(file);
+        const files = Array.from(e.target.files || []).filter((f) =>
+            f.type.startsWith('image/')
+        );
+        if (files.length > 0) {
+            onDropFiles(files);
         }
-        // Reset input so the same file can be re-selected if removed
         e.target.value = '';
     };
 
@@ -81,6 +82,7 @@ const ImageSlot = ({
                 ref={inputRef}
                 type="file"
                 accept="image/*"
+                multiple
                 style={{ display: 'none' }}
                 onChange={handleFileChange}
             />
@@ -134,67 +136,111 @@ const ImageSlot = ({
     );
 };
 
-export default function DragAndDrop({ images, setImages, onChange }) {
-    // Index 0 = Main image, Index 1 & 2 = Additional images
+export default function DragAndDrop({
+    images = [],
+    setImages,
+    onChange,
+    maxImages = 10,
+}) {
+    const syncState = (nextImages) => {
+        setImages(nextImages);
+        onChange?.(nextImages.map((item) => item?.file || null));
+    };
 
+    const handleAddFiles = (targetIndex, files) => {
+        const mapped = files.map((file) => ({
+            file,
+            preview: URL.createObjectURL(file),
+        }));
 
-    const handleSetImage = (index, file) => {
-        const preview = URL.createObjectURL(file);
         const updated = [...images];
 
-        // Revoke old URL to prevent memory leaks
-        if (updated[index]?.preview) {
-            URL.revokeObjectURL(updated[index].preview);
+        // Revoke old blob URL if replacing an existing slot
+        if (updated[targetIndex]?.preview?.startsWith('blob:')) {
+            URL.revokeObjectURL(updated[targetIndex].preview);
         }
 
-        updated[index] = { file, preview };
-        setImages(updated);
-        onChange?.(updated.map((item) => item?.file || null));
+        // First file goes into targetIndex; any extra multi-selected files append after
+        updated[targetIndex] = mapped[0];
+        if (mapped.length > 1) {
+            updated.push(...mapped.slice(1));
+        }
+
+        // Clean out any accidental null gaps beyond index 0 and cap at maxImages
+        const normalized = updated
+            .filter((item, idx) => idx === 0 || Boolean(item))
+            .slice(0, maxImages);
+
+        syncState(normalized);
     };
 
     const handleRemoveImage = (index) => {
         const updated = [...images];
-        if (updated[index]?.preview) {
+        if (updated[index]?.preview?.startsWith('blob:')) {
             URL.revokeObjectURL(updated[index].preview);
         }
-        updated[index] = null;
-        setImages(updated);
-        onChange?.(updated.map((item) => item?.file || null));
+
+        if (index === 0) {
+            // If cover is removed, promote the next image to cover (or leave slot 0 empty)
+            if (updated.length > 1) {
+                updated.shift();
+            } else {
+                updated[0] = null;
+            }
+        } else {
+            updated.splice(index, 1);
+        }
+
+        syncState(updated);
     };
+
+    // Secondary images are indices 1..N
+    const secondaryImages = images.slice(1).filter(Boolean);
+    const totalCount = (images[0] ? 1 : 0) + secondaryImages.length;
+    const canAddMore = Boolean(images[0]) && totalCount < maxImages;
 
     return (
         <Box sx={{ width: '100%', maxWidth: 600 }}>
             <Grid container spacing={2}>
-                {/* Primary Main Slot */}
+                {/* Primary Main Cover Slot (Index 0) */}
                 <Grid size={12}>
                     <ImageSlot
                         label="Main Cover Image"
-                        image={images[0]}
+                        image={images[0] || null}
                         isPrimary
-                        onDropFile={(file) => handleSetImage(0, file)}
+                        onDropFiles={(files) => handleAddFiles(0, files)}
                         onRemove={() => handleRemoveImage(0)}
                     />
                 </Grid>
 
-                {/* Additional Image Slot 1 */}
-                <Grid size={6}>
-                    <ImageSlot
-                        label="Additional Image 1"
-                        image={images[1]}
-                        onDropFile={(file) => handleSetImage(1, file)}
-                        onRemove={() => handleRemoveImage(1)}
-                    />
-                </Grid>
+                {/* Dynamic Secondary Image Slots (Indices 1..N) */}
+                {secondaryImages.map((img, idx) => {
+                    const actualIndex = idx + 1;
+                    return (
+                        <Grid key={img.preview || actualIndex} size={6}>
+                            <ImageSlot
+                                label={`Additional Image ${actualIndex}`}
+                                image={img}
+                                onDropFiles={(files) => handleAddFiles(actualIndex, files)}
+                                onRemove={() => handleRemoveImage(actualIndex)}
+                            />
+                        </Grid>
+                    );
+                })}
 
-                {/* Additional Image Slot 2 */}
-                <Grid size={6}>
-                    <ImageSlot
-                        label="Additional Image 2"
-                        image={images[2]}
-                        onDropFile={(file) => handleSetImage(2, file)}
-                        onRemove={() => handleRemoveImage(2)}
-                    />
-                </Grid>
+                {/* Trailing "+ Add Image" Slot (scales automatically as images are added) */}
+                {canAddMore && (
+                    <Grid size={6}>
+                        <ImageSlot
+                            label={`Additional Image ${secondaryImages.length + 1}`}
+                            image={null}
+                            onDropFiles={(files) =>
+                                handleAddFiles(secondaryImages.length + 1, files)
+                            }
+                            onRemove={() => { }}
+                        />
+                    </Grid>
+                )}
             </Grid>
         </Box>
     );

@@ -26,7 +26,11 @@ const orderSchema = new Schema({
         default: 'pending'
     },
     shippingAddress: String,
-    paymentStatus: String,
+    paymentStatus: {
+        type: String,
+        enum: ["pending", "processing", "succeeded", "failed", "cancelled", "refunded"],
+        default: 'pending'
+    },
     paymentReference: String,
     createdAt: { type: Date, default: Date.now }
 })

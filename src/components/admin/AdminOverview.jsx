@@ -1,10 +1,11 @@
 import React from 'react'
 import { useState } from 'react';
-import { Box, Paper, Typography, Button, Divider, Select } from '@mui/material';
+import { Box, Paper, Typography, Button, Divider, Tooltip } from '@mui/material';
 import Grid from '@mui/material/Grid'; // Use '@mui/material/Unstable_Grid2' if on older MUI v5
 import AddIcon from '@mui/icons-material/Add';
 import ProductsTable from './ProductsTable';
 import StockStatusSelect from './StockStatusSelect';
+import { Link as RouterLink } from 'react-router-dom';
 
 
 const AdminOverview = () => {
@@ -90,9 +91,14 @@ const AdminOverview = () => {
                             </Typography>
                             <Box sx={{ display: 'flex', flexDirection: 'row', gap: 1 }}>
                                 <StockStatusSelect status={status} setStatus={setStatus} />
-                                <Button variant="contained" sx={{ flexShrink: 0 }}>
-                                    <AddIcon />Add
-                                </Button>
+                                <Tooltip title="Add Product" placement="top">
+                                    <Button variant="contained"
+                                        component={RouterLink}
+                                        to={`/admin/products/new`} sx={{ flexShrink: 0 }}>
+                                        <AddIcon />Add
+                                    </Button>
+
+                                </Tooltip>
                             </Box>
                         </Box>
 

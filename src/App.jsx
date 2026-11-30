@@ -43,9 +43,9 @@ function App() {
           <Route index element={<AdminOverview />} />
           <Route path="products" element={<AdminProducts />} />
           <Route path="products/new" element={<ProductForm />} />
-          {/* <Route path="products/:slug/edit" element={<ProductForm />} />
-          <Route path="orders" element={<AdminOrders />} />
-          <Route path="customers" element={<AdminCustomers />} />    */}
+          <Route path="products/:slug/edit" element={<ProductForm />} />
+          {/* <Route path="orders" element={<AdminOrders />} />
+          <Route path="customers" element={<AdminCustomers />} /> */}
         </Route>
 
         <Route path='/login' element={<Login />} />

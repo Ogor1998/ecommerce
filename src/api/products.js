@@ -17,8 +17,8 @@ export const fetchCategories = () => api.get('/products/categories')
 export const newProduct = (specs) => {
     return api.post('/products/new', specs)
 }
-export const updateProduct = (productId, specs) => {
-    return api.patch(`/update/${productId}`, specs)
+export const updateProduct = (slug, specs) => {
+    return api.patch(`/products/update/${slug}`, specs)
 }
 
 export const deleteProduct = (productId) => {

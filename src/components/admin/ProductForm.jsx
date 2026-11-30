@@ -1,15 +1,21 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Grid, Paper, Box, Button, Typography, TextField, CircularProgress } from '@mui/material';
 import DragAndDrop from '../common/DragAndDrop';
 import { Checkbox, FormControlLabel } from '@mui/material';
-import { newProduct } from '../../api/products';
+import { fetchProduct, newProduct, updateProduct } from '../../api/products';
 import { useNotification } from '../../context/NotificationContext';
 import AddIcon from '@mui/icons-material/Add';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router-dom';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 
 const ProductForm = () => {
-    const [images, setImages] = useState([null, null, null]);
+    const [product, setProduct] = useState({})
+    const [images, setImages] = useState([]);
+    const { slug } = useParams()
     const navigate = useNavigate()
+
+    const [errors, setErrors] = useState({})
     const { setMessage } = useNotification()
     const [saving, setSaving] = useState(false)
     const [formData, setFormData] = useState({
@@ -18,16 +24,70 @@ const ProductForm = () => {
         description: '',
         price: '',
         stock: '',
-        isActive: ''
+        isActive: '',
+        category: '',
+
     })
+
+    useEffect(() => {
+        const fetchData = async () => {
+            if (!slug) return;
+            try {
+                const res = await fetchProduct(slug)
+                const data = res.data
+                setProduct(res.data)
+                setFormData({
+                    name: data?.name || '',
+                    slug: data?.slug || '',
+                    description: data?.description || '',
+                    price: data?.price || '',
+                    stock: data?.stock || '',
+                    isActive: Boolean(data?.isActive) || '',
+                    category: data?.category || '',
+
+
+                });
+                const existing = data?.images || [];
+                setImages(existing.map((url) => ({ preview: url })));
+            } catch (err) {
+                setMessage({
+                    text: err?.response?.data?.message,
+                    severity: 'error'
+                })
+            }
+        }
+        fetchData()
+    }, [slug])
+    console.log('this is product', product)
 
     console.log('this should be images array', images)
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData((prev) => ({ ...prev, [name]: value }))
     }
+
+    const validate = () => {
+        const next = {}
+        if (formData.name.trim() === '') next.name = 'Product name cannot be empty';
+        if (formData.slug.trim() === '') next.slug = 'Product slug cannot be empty';
+        if (formData.description.trim() === '') next.description = 'Enter product description';
+        if (formData.category.trim() === '') next.category = 'Enter product category. E.g Headphones';
+        const priceStr = String(formData.price ?? '').trim();
+        if (!priceStr || Number.isNaN(Number(priceStr)) || Number(priceStr) < 0) {
+            next.price = 'Product price must be a valid number';
+        }
+
+        const stockStr = String(formData.stock ?? '').trim();
+        if (!stockStr || Number.isNaN(Number(stockStr)) || Number(stockStr) < 0) {
+            next.stock = 'Product stock must be a valid number';
+        }
+        setErrors(next)
+        return Object.keys(next).length === 0
+    }
     const handleSubmit = async (e) => {
         e.preventDefault();
+
+        if (!validate()) return
         const form = new FormData();
 
         form.append('name', formData.name)
@@ -37,24 +97,26 @@ const ProductForm = () => {
         form.append('category', formData.category)
         form.append('stock', formData.stock)
         form.append('isActive', formData.isActive)
+
         images.forEach((item) => {
-            // 1. Skip empty/null slots
             if (!item) return;
 
-            // 2. Grab the actual File object if it's wrapped in an object (e.g., { file, preview })
             const actualFile = item instanceof File ? item : item.file;
 
-            // 3. Only append if it's a valid File or Blob
             if (actualFile instanceof File || actualFile instanceof Blob) {
                 form.append('images', actualFile);
+            } else if (typeof item.preview === 'string' && item.preview.startsWith('http')) {
+                form.append('existingImages', item.preview);
             }
         });
+
         setSaving(true)
         try {
-            const res = await newProduct(form)
-            setMessage({ text: 'Product created successfully!', severity: 'success' });
-            console.log(res.data)
-            navigate(`/products/${res.data.slug}`)
+            const res = product._id
+                ? await updateProduct(slug, form)
+                : await newProduct(form);
+            setMessage({ text: res.data.message, severity: 'success' });
+            navigate(`/products/${res.data.product.slug}`)
         } catch (err) {
             setMessage({
                 text: err?.response?.data?.message,
@@ -75,7 +137,14 @@ const ProductForm = () => {
                 <Grid size={12}>
                     <Paper sx={{ p: 2, textAlign: 'center', bgcolor: '#fff' }}>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <Button>Back to Products</Button>
+                            <Button
+                                component={RouterLink}
+                                to={`/admin/products`}
+                                startIcon={
+                                    <ArrowBackIcon />
+                                }
+                                variant='outlined'
+                            >Back to Products</Button>
                             <Typography sx={{ fontWeight: '700' }}>Add a new Product</Typography>
                             <Box sx={{ display: 'flex', gap: '10px' }}>
                                 <Button variant='outlined'>Discard</Button>
@@ -100,15 +169,29 @@ const ProductForm = () => {
 
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Typography component='label' sx={{ fontSize: '13px' }}>Name</Typography>
-                            <TextField placeholder='Enter Product name' name='name' value={formData.name} onChange={handleChange} />
+                            <TextField placeholder='Enter Product name' name='name'
+                                helperText={errors.name}
+                                error={!!errors.name}
+                                value={formData.name}
+                                onChange={handleChange} />
                         </Box>
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Typography component='label' sx={{ fontSize: '13px' }}>Slug</Typography>
-                            <TextField placeholder='Enter Product Slug' name='slug' value={formData.slug} onChange={handleChange} />
+                            <TextField placeholder='Enter Product Slug'
+                                helperText={errors.slug}
+                                name='slug'
+                                value={formData.slug}
+                                error={!!errors.slug}
+                                onChange={handleChange} />
                         </Box>
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Typography component='label' sx={{ fontSize: '13px' }}>Description</Typography>
-                            <TextField placeholder='Enter Product Description' name='description' value={formData.description} onChange={handleChange} multiline />
+                            <TextField placeholder='Enter Product Description'
+                                name='description'
+                                helperText={errors.description}
+                                error={!!errors.description}
+                                value={formData.description}
+                                onChange={handleChange} multiline />
                         </Box>
                     </Paper>
                     <Paper sx={{ p: 2 }}>
@@ -117,30 +200,30 @@ const ProductForm = () => {
                             <Grid size={{ xs: 12, sm: 6 }}>
                                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                     <Typography component="label" sx={{ fontSize: '0.8rem', fontWeight: '700' }}>Price</Typography>
-                                    <TextField placeholder="Enter Product Price" name='price' value={formData.price} onChange={handleChange} fullWidth />
+                                    <TextField placeholder="Enter Product Price"
+                                        helperText={errors.price}
+                                        error={!!errors.price}
+                                        name='price'
+                                        value={formData.price}
+                                        onChange={handleChange
+
+                                        } fullWidth />
                                 </Box>
                             </Grid>
 
-                            {/* <Grid size={{ xs: 12, sm: 6 }}>
-                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                                    <Typography component="label" sx={{ fontSize: '0.8rem', fontWeight: '700' }}>Compare-at Price</Typography>
-                                    <TextField placeholder="Enter Compare-at price" fullWidth />
-                                </Box>
-                            </Grid> */}
 
                             <Grid size={{ xs: 12, sm: 6 }}>
                                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                     <Typography component="label" sx={{ fontSize: '0.8rem', fontWeight: '700' }}>Stock quantity</Typography>
-                                    <TextField placeholder="Enter Stock quantity" name='stock' value={formData.stock} onChange={handleChange} fullWidth />
+                                    <TextField placeholder="Enter Stock quantity"
+                                        name='stock'
+                                        error={!!errors.stock}
+                                        helperText={errors.stock}
+                                        value={formData.stock}
+                                        onChange={handleChange} fullWidth />
                                 </Box>
                             </Grid>
 
-                            {/* <Grid size={{ xs: 12, sm: 6 }}>
-                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                                    <Typography component="label" sx={{ fontSize: '0.8rem', fontWeight: '700' }}>Low stock alert threshold</Typography>
-                                    <TextField placeholder="Enter threshold" fullWidth />
-                                </Box>
-                            </Grid> */}
                         </Grid>
 
 
@@ -157,12 +240,12 @@ const ProductForm = () => {
                         <Typography sx={{ fontWeight: '700' }}>Organisation & Status</Typography>
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Typography component="label" sx={{ fontSize: '0.8rem', fontWeight: '700' }}>Category</Typography>
-                            <TextField placeholder="Enter category" name='category' value={formData.category} onChange={handleChange} fullWidth />
+                            <TextField placeholder="Enter category" name='category'
+                                helperText={errors.category}
+                                error={!!errors.category}
+                                value={formData.category}
+                                onChange={handleChange} fullWidth />
                         </Box>
-                        {/* <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                            <Typography component="label" sx={{ fontSize: '0.8rem', fontWeight: '700' }}>SKU</Typography>
-                            <TextField placeholder="Enter threshold" fullWidth />
-                        </Box> */}
 
                         <FormControlLabel control={
                             <Checkbox

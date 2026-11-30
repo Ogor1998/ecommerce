@@ -18,7 +18,7 @@ router.get('/categories', catchAsync(allCategories))
 router.get('/shop', catchAsync(allProducts))
 router.get('/:slug', catchAsync(findProduct))
 router.post('/new', isLoggedIn, isAdmin, upload.array('images', 10), validateProduct, catchAsync(createProduct))
-router.patch('/update/:id', catchAsync(updateProduct))
+router.patch('/update/:slug', isAdmin, validateProduct, upload.array('images', 10), catchAsync(updateProduct))
 router.patch('/delete/:id', catchAsync(softDeleteProduct))
 
 
