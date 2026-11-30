@@ -1,4 +1,5 @@
-const mongoose = require('mongoose')
+const mongoose = require('mongoose');
+const Address = require('./Address');
 const { Schema } = mongoose;
 
 
@@ -25,13 +26,14 @@ const orderSchema = new Schema({
         enum: ['pending', 'paid', 'shipped', 'delivered', 'cancelled'],
         default: 'pending'
     },
-    shippingAddress: String,
+    shippingAddress: Address,
     paymentStatus: {
         type: String,
-        enum: ["pending", "processing", "succeeded", "failed", "cancelled", "refunded"],
-        default: 'pending'
+        enum: ["processing", "succeeded", "failed", "cancelled", "refunded"],
+        default: 'processing'
     },
-    paymentReference: String,
+    paymentReference: { type: String, unique: true, sparse: true },
+    paidAt: { type: Date },
     createdAt: { type: Date, default: Date.now }
 })
 

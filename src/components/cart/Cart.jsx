@@ -10,10 +10,14 @@ import { getCart } from '../../api/carts';
 import CartItem from './CartItem';
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
 import { formatPrice } from '../../utils/formatPrice';
+import { Link as RouterLink } from 'react-router-dom';
+import { useNotification } from '../../context/NotificationContext';
 
 import { useCart } from '../../context/CartContext';
+import { placeOrder } from '../../api/payment';
 const Cart = ({ showCart, handleCartClose }) => {
     const { cart, setCart } = useCart()
+    const { setMessage } = useNotification()
     // Fetch each time the drawer opens, so items added since last time show up
     React.useEffect(() => {
         if (!showCart) return
@@ -36,6 +40,16 @@ const Cart = ({ showCart, handleCartClose }) => {
         return sum + price * quantity;
     }, 0);
     // const items = cart?.flatMap(c => c.items) ?? []
+
+    const startOrder = async () => {
+        try { await placeOrder() }
+        catch (err) {
+            setMessage({
+                text: err?.response?.data?.message || 'Could not start payment process',
+                severity: 'error'
+            })
+        }
+    }
 
     return (
         <Drawer
@@ -89,7 +103,7 @@ const Cart = ({ showCart, handleCartClose }) => {
                             ))
                         }
                         <Typography fontWeight={700} sx={{ mb: 1, color: '#111827' }}>Total: {formatPrice(total)}</Typography>
-                        <Button variant="contained" fullWidth size="large">
+                        <Button onClick={() => startOrder()} variant="contained" fullWidth size="large">
                             <ShoppingCartIcon />    Proceed to checkout
                         </Button>
                     </Box>

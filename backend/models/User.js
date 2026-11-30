@@ -1,18 +1,9 @@
 const mongoose = require('mongoose');
 const { Schema } = mongoose;
+const Address = require('./Address')
 
 
-const addressSchema = new Schema({
-    title: String,
-    lineOne: String,
-    lineTwo: String,
-    city: String,
-    state: String,
-    main: {
-        type: Boolean,
-        default: false
-    }
-}, { timestamps: true })
+
 
 const userSchema = new Schema({
     email: {
@@ -35,7 +26,7 @@ const userSchema = new Schema({
     lastname: String,
     image: String,
     description: String,
-    shippingAddress: [addressSchema]
+    shippingAddress: [Address]
 }, { timestamps: true })
 
 

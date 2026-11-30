@@ -13,6 +13,7 @@ const profileRoutes = require('./routes/profileRoutes');
 const productRoutes = require('./routes/productRoutes');
 const cartRoutes = require('./routes/cartRoutes');
 const addressRoutes = require('./routes/addressRoutes');
+const payRoutes = require('./routes/payRoutes');
 
 const AppError = require('./utils/AppError');
 const { isLoggedIn } = require('./middleware/auth');
@@ -36,6 +37,9 @@ app.use(cors({
 }));
 app.use(cookieParser());
 
+app.use(express.json({
+    verify: (req, res, buf) => { req.rawBody = buf }
+}))
 
 const cleanPayload = (obj) => {
     if (!obj || typeof obj !== 'object') return;
@@ -61,6 +65,7 @@ app.use('/cart', cartRoutes)
 app.use('/', userRoutes)
 app.use('/profile', profileRoutes)
 app.use('/addresses', addressRoutes)
+app.use('/orders', payRoutes)
 
 
 app.get('/check-auth', isLoggedIn, catchAsync(async (req, res) => {
