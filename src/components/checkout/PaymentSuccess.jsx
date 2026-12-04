@@ -1,0 +1,179 @@
+import { Avatar, Box, Button, Divider, IconButton, Paper, Stack, Typography } from '@mui/material'
+import React, { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom';
+
+import DoneIcon from '@mui/icons-material/Done';
+import { Step, StepLabel, Stepper } from '@mui/material';
+import { verifyOrder } from '../../api/orders';
+import { changeTolocalCurrency } from '../../utils/changeTolocalCurrency';
+import { Link as RouterLink } from 'react-router-dom';
+
+import CloseIcon from '@mui/icons-material/Close';
+const statuses = ['Order Placed', 'In Review', 'Shipped', 'Delivered'];
+
+const PaymentSuccess = ({ activeStep = 1, failedStep = null }) => {
+    const [searchParams] = useSearchParams();
+    const [order, setOrder] = useState([])
+    const reference = searchParams.get('reference') || searchParams.get('trxref');
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+                const res = await verifyOrder(reference);
+                console.log(res.data)
+                setOrder(res.data)
+            } catch (err) {
+                console.log(err?.response?.data?.message)
+            }
+        }
+        fetchData()
+    }, [reference])
+
+    const shipping = 3500
+    const totalAmount = order?.items?.reduce((sum, i) => sum + i.price * i.quantity, 0)
+    const completeTotal = shipping + totalAmount
+
+    const success = { backgroundColor: '#DCFCE7', color: '#16A34A', border: '1px solid #16A34A', p: 3 }
+    const failed = { backgroundColor: '#D63124', color: '#9B1C1C' }
+    return (
+        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', p: 3, mb: 4 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, justifyContent: 'center', alignItems: 'center', p: 1 }}>
+                <IconButton sx={order.paymentStatus === 'succeeded' ? success : failed}> {order.paymentStatus === 'succeeded' ? <DoneIcon sx={{ fontSize: '2rem' }} /> : <CloseIcon />}</IconButton>
+                <Typography variant="h5" sx={{ fontSize: '32px', fontWeight: '700' }}>
+                    Payment {order.paymentStatus}
+                </Typography>
+                <Typography variant="body2" sx={{ width: '520px', height: '38px', textAlign: 'center', fontSize: '16px', color: '#6B7280' }} color="initial">
+                    Thank you for your order. We have sent a receipt to your email and will let you know when it ships.
+                </Typography>
+            </Box>
+            <Box sx={{ height: '634px', width: '640px', backgroundColor: '#fff', mt: 2, p: 6, mb: 4 }}>
+                <Stepper sx={{ mb: 2 }} activeStep={activeStep} alternativeLabel>
+                    {statuses.map((label, index) => {
+                        const labelProps = {};
+                        if (failedStep === index) {
+                            labelProps.error = true;
+                            labelProps.optional = <span>Action needed</span>;
+                        }
+                        return (
+                            <Step key={label} completed={index < activeStep && failedStep !== index}>
+                                <StepLabel sx={{
+                                    '& .MuiStepIcon-root.Mui-active': {
+                                        color: 'success.main', // Green for active step
+                                    },
+                                    '& .MuiStepIcon-root.Mui-completed': {
+                                        color: '#16A34A', // Green for completed steps
+                                    },
+                                }} {...labelProps}>{label}</StepLabel>
+                            </Step>
+                        );
+                    })}
+                </Stepper>
+
+                <Divider />
+
+
+                <Box sx={{ p: 3, gap: 1, }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <Typography variant="body1" sx={{ color: "#6B7280", fontSize: '14px' }} >
+                            Order number
+                        </Typography>
+                        <Typography variant="body1" sx={{ fontSize: '14px' }} >
+                            {order.paymentReference}
+                        </Typography>
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <Typography variant="body1" sx={{ color: "#6B7280", fontSize: '14px' }} >
+                            Date
+                        </Typography>
+                        <Typography variant="body1" sx={{ fontSize: '14px' }} >
+                            {order.createdAt}
+                        </Typography>
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <Typography variant="body1" sx={{ color: "#6B7280", fontSize: '14px' }} >
+                            Payment method
+                        </Typography>
+                        <Typography variant="body1" sx={{ fontSize: '14px' }}>
+                            Card via Paystack
+                        </Typography>
+                    </Box>
+                </Box>
+                <Divider />
+
+                <Box sx={{ m: 2, gap: '16px', display: 'flex', flexDirection: 'column' }}>
+                    {order?.items?.map(item => (
+                        <Box key={item._id} sx={{ display: 'flex', gap: '13px' }}>
+                            <Avatar src={item.image} variant='rounded' />
+                            <Box sx={{ marginRight: 'auto' }}>
+                                <Typography variant="body1" sx={{ fontSize: '14px', }} color="initial">
+                                    {item.name}
+                                </Typography>
+                                <Typography variant="body1" sx={{ fontSize: '13px', color: '#6B7280' }} color="initial">
+                                    Qty  {item.quantity}
+                                </Typography>
+                            </Box>
+                            <Typography variant="body1" color="initial" sx={{ fontSize: '14px' }}> {changeTolocalCurrency(item.price * item.quantity)}</Typography>
+
+                        </Box>
+                    ))}
+                </Box>
+                <Divider />
+
+                <Box sx={{ m: 2, gap: '16px', display: 'flex', flexDirection: 'column' }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <Typography variant="body1" sx={{ color: "#6B7280", fontSize: '14px' }} >
+                            Subtotal
+                        </Typography>
+                        <Typography variant="body1" sx={{ fontSize: '14px' }} >
+                            {changeTolocalCurrency(totalAmount)}
+                        </Typography>
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <Typography variant="body1" sx={{ color: "#6B7280", fontSize: '14px' }} >
+                            Shipping
+                        </Typography>
+                        <Typography variant="body1" sx={{ fontSize: '14px' }} >
+                            {changeTolocalCurrency(shipping)}
+                        </Typography>
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <Typography variant="body1" sx={{ color: "#6B7280", fontSize: '16px', fontWeight: '700' }} >
+                            Total Paid
+                        </Typography>
+                        <Typography variant="body1" sx={{ fontSize: '20px', fontWeight: '700' }}>
+                            {changeTolocalCurrency(completeTotal)}
+                        </Typography>
+                    </Box>
+                </Box>
+
+                <Divider />
+                <Box sx={{ m: 2, gap: '16px', display: 'flex', flexDirection: 'column', mb: 4 }}>
+
+                    <Typography variant="body1" sx={{ color: "#6B7280", fontSize: '13px' }} >
+                        Delivering to
+                    </Typography>
+
+                    <Typography variant="body1" sx={{ color: "#111827", fontSize: '14px' }} >
+                        Home
+                    </Typography>
+                    <Typography variant="body1" sx={{ fontSize: '14px', color: '#111827', fontWeight: '400' }} >
+                        {order?.shippingAddress?.lineOne},{order?.shippingAddress?.lineTwo}
+                    </Typography>
+
+
+                    <Typography variant="body1" sx={{ color: "#111827", fontSize: '16px', fontWeight: '400' }} >
+                        {order?.shippingAddress?.city}, {order?.shippingAddress?.city}
+                    </Typography>
+                </Box>
+
+                <Stack direction={'row'} sx={{ justifyContent: 'center', gap: 1 }}>
+                    <Button size='large' variant='contained' component={RouterLink} to={`/orders`}>View my orders</Button>
+                    <Button size='large' variant='outlined' component={RouterLink} to={`/products/shop`}>Continue Shopping</Button>
+                </Stack>
+
+            </Box>
+
+        </Box>
+    )
+}
+
+export default PaymentSuccess

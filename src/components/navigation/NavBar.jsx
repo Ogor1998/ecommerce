@@ -247,7 +247,7 @@ const Navbar = () => {
                                     <MenuItem
                                         onClick={() => {
                                             handleMenuClose();
-                                            navigate('/orders');
+                                            navigate('/profile/orders');
                                         }}
                                     >
                                         My Orders

@@ -46,7 +46,6 @@ module.exports.login = async (req, res) => {
             isLoggedIn: false,
         })
     }
-    console.log('this is user', user)
     sendToken(res, user)
 
     res.json({

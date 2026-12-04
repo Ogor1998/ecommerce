@@ -13,12 +13,14 @@ const profileRoutes = require('./routes/profileRoutes');
 const productRoutes = require('./routes/productRoutes');
 const cartRoutes = require('./routes/cartRoutes');
 const addressRoutes = require('./routes/addressRoutes');
-const payRoutes = require('./routes/payRoutes');
+const orderRoutes = require('./routes/orderRoutes');
 
 const AppError = require('./utils/AppError');
 const { isLoggedIn } = require('./middleware/auth');
 const { catchAsync } = require('./utils/catchAsync');
 const User = require('./models/User');
+const { paystackWebhook } = require('./webhooks/PayStack');
+
 
 
 
@@ -29,8 +31,8 @@ mongoose.connect(process.env.DB_URL).then(() => {
     console.log(`Mongo failed because`, err)
 })
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// In app.js — BEFORE app.use(express.json(...))
+
 app.use(cors({
     origin: process.env.CLIENT_URL,
     credentials: true
@@ -38,9 +40,11 @@ app.use(cors({
 app.use(cookieParser());
 
 app.use(express.json({
-    verify: (req, res, buf) => { req.rawBody = buf }
-}))
+    verify: (req, res, buf) => { req.rawBody = buf; }
+}));
+app.use(express.urlencoded({ extended: true }));
 
+app.post('/webhooks/paystack', catchAsync(paystackWebhook));
 const cleanPayload = (obj) => {
     if (!obj || typeof obj !== 'object') return;
     for (const key of Object.keys(obj)) {
@@ -65,7 +69,7 @@ app.use('/cart', cartRoutes)
 app.use('/', userRoutes)
 app.use('/profile', profileRoutes)
 app.use('/addresses', addressRoutes)
-app.use('/orders', payRoutes)
+app.use('/orders', orderRoutes)
 
 
 app.get('/check-auth', isLoggedIn, catchAsync(async (req, res) => {
@@ -90,20 +94,11 @@ app.all(/(.*)/, (req, res, next) => {
 
 app.use((err, req, res, next) => {
     console.error('CRASHING ROUTE:', req.method, req.originalUrl, err.message);
+    console.error(err);
+
     if (res.headersSent) {
         return next(err);
     }
-    const statusCode = err.statusCode || 500;
-    res.status(statusCode).json({
-        message: err.message || 'Internal Server Error',
-    });
-});
-app.use((err, req, res, next) => {
-
-    console.error(err); // ← log full error server-side for debugging
-
-    // Invalid MongoDB ObjectId
-
 
     if (err.name === "CastError") {
         return res.status(400).json({
@@ -111,28 +106,23 @@ app.use((err, req, res, next) => {
         });
     }
 
-    // Mongoose validation errors (missing required fields, etc)
     if (err.name === "ValidationError") {
         const messages = Object.values(err.errors).map(e => e.message);
         return res.status(400).json({ message: messages.join(", ") });
     }
 
-    // Duplicate key error (e.g. unique email/username already exists)
     if (err.code === 11000) {
         const field = Object.keys(err.keyValue)[0];
         return res.status(409).json({ message: `${field} already exists` });
     }
 
-
-    // Multer file upload errors
     if (err.name === "MulterError") {
         return res.status(400).json({ message: err.message });
     }
 
     const { statusCode = 500, message = 'something went wrong' } = err;
-    res.status(statusCode).json({ statusCode, message })
-})
-
+    res.status(statusCode).json({ statusCode, message });
+});
 
 app.listen(port, () => {
     console.log(`Server running on ${port}`)

@@ -18,6 +18,9 @@ import SavedAddresses from './components/address/SavedAddresses'
 import AdminOverview from './components/admin/AdminOverview'
 import AdminProducts from './components/admin/AdminProducts'
 import ProductForm from './components/admin/ProductForm'
+import PaymentSuccess from './components/checkout/PaymentSuccess'
+import OrderHistory from './components/order/OrderHistory'
+
 
 // import { Box, Fab, ShoppingBagIcon } from '@mui/material'
 
@@ -32,10 +35,11 @@ function App() {
         <Route path='/products' element={<Home />} />
         <Route path='/products/shop' element={<Shop />} />
         <Route path='/products/:slug' element={<Show />} />
+        <Route path='/orders/success' element={<PaymentSuccess />} />
         <Route path='/admin' element={<Show />} />
         <Route path="/profile" element={<ProfileDrawer />}>
           <Route index element={<Profile />} />
-          {/* <Route path="orders" element={<OrderHistory />} /> */}
+          <Route path="orders" element={<OrderHistory />} />
           <Route path="addresses" element={<SavedAddresses />} />
           {/* <Route path="security" element={<SecuritySettings />} /> */}
         </Route>
