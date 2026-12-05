@@ -105,43 +105,42 @@ module.exports.verifyOrder = async (req, res) => {
 
 
 module.exports.userOrders = async (req, res) => {
-    const { status } = req.query;
+    const page = Math.max(Number(req.query.page) || 1, 1)
+    const limit = Math.min(Number(req.query.limit) || 6, 50)   // cap it
+    const skip = (page - 1) * limit
+    const { q, status } = req.query;
     const filter = { user: req.user.userId };
+    if (q && q.trim() !== '') {
+        // Escape special regex characters to prevent ReDoS / syntax errors
+        const safeQuery = q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(safeQuery, 'i');
+
+        filter.$or = [
+            { paymentReference: regex },
+            { 'items.name': regex }
+        ];
+    }
+
     const allowedStatuses = ['paid', 'processing', 'shipped', 'delivered', 'cancelled'];
 
     if (status && status !== 'all' && allowedStatuses.includes(status)) {
         filter.status = status
     }
-    const order = await Order.find(filter)
-        .populate('items.product', 'name slug images category')
-        .sort({ createdAt: -1 });
-    if (!order) return res.status(404).json({ message: 'Order not found' })
-    console.log(order)
-    res.json(order)
+
+    const [orders, total] = await Promise.all([
+        Order.find(filter)
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit)
+            .lean()
+            .populate('items.product', 'name slug images category'),
+
+        Order.countDocuments(filter),
+    ])
+    res.json({
+        orders,
+        total,
+        totalPages: Math.ceil(total / limit),
+        pagination: { hasMore: skip + orders.length < total },
+    })
 }
-
-
-// module.exports.userOrders = async (req, res) => {
-//     try {
-//         const { status } = req.query;
-//         const allowedStatuses = ['paid', 'processing', 'shipped', 'delivered'];
-
-//         // 1. Always scope the query to the authenticated user
-//         const filter = { user: req.user._id };
-
-//         // 2. Apply status filter only if a valid specific status is passed
-//         if (status && status !== 'all' && allowedStatuses.includes(status)) {
-//             filter.status = status;
-//         }
-
-//         // 3. Query orders and sort by newest first
-//         const orders = await Order.find(filter)
-//             .populate('items.product', 'name slug images')
-//             .sort({ createdAt: -1 });
-
-//         // 4. Return the array (returning [] is standard REST practice when no orders exist)
-//         res.status(200).json(orders);
-//     } catch (error) {
-//         res.status(500).json({ message: 'Failed to fetch orders', error: error.message });
-//     }
-// };

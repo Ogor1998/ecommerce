@@ -104,11 +104,11 @@ module.exports.createProduct = async (req, res) => {
 
     console.log('BODY:', req.body, 'FILES:', req.files)
     const product = new Product({
-        name,
-        slug,
-        category,
+        name: name.trim(),
+        slug: slug.trim(),
+        category: category.trim(),
         price,
-        description,
+        description: description.trim(),
         stock,
         isActive
     })

@@ -1,7 +1,6 @@
-import { Avatar, Box, Button, Divider, IconButton, Paper, Stack, Typography } from '@mui/material'
+import { Avatar, Box, Button, Divider, IconButton, Paper, Stack, Typography, CircularProgress } from '@mui/material'
 import React, { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom';
-
+import { useSearchParams, useParams } from 'react-router-dom';
 import DoneIcon from '@mui/icons-material/Done';
 import { Step, StepLabel, Stepper } from '@mui/material';
 import { verifyOrder } from '../../api/orders';
@@ -9,24 +8,65 @@ import { changeTolocalCurrency } from '../../utils/changeTolocalCurrency';
 import { Link as RouterLink } from 'react-router-dom';
 
 import CloseIcon from '@mui/icons-material/Close';
-const statuses = ['Order Placed', 'In Review', 'Shipped', 'Delivered'];
+const statuses = ['Order Placed', 'Processing', 'Shipped', 'Delivered'];
 
 const PaymentSuccess = ({ activeStep = 1, failedStep = null }) => {
     const [searchParams] = useSearchParams();
-    const [order, setOrder] = useState([])
-    const reference = searchParams.get('reference') || searchParams.get('trxref');
+    const [order, setOrder] = useState([null])
+    const [error, setError] = useState('')
+    const [loading, setLoading] = useState(false)
+    const { reference: paramRef } = useParams();
+    const reference = searchParams.get('reference') || searchParams.get('trxref') || paramRef;
     useEffect(() => {
+        if (!reference) {
+            setError('No order reference found.');
+            setLoading(false);
+            return;
+        }
         const fetchData = async () => {
+            setLoading(true)
             try {
                 const res = await verifyOrder(reference);
                 console.log(res.data)
                 setOrder(res.data)
             } catch (err) {
-                console.log(err?.response?.data?.message)
+                setError(err?.response?.data?.message)
+            } finally {
+                setLoading(false)
             }
         }
         fetchData()
     }, [reference])
+
+    if (loading) {
+        return (
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: 2 }}>
+                <CircularProgress />
+                <Typography variant="body1" color="text.secondary">
+                    Verifying your payment...
+                </Typography>
+            </Box>
+        );
+    }
+
+    if (error || !order) {
+        return (
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: 2, p: 3 }}>
+                <IconButton sx={{ backgroundColor: '#FEE2E2', color: '#DC2626', p: 2 }}>
+                    <CloseIcon sx={{ fontSize: '2rem' }} />
+                </IconButton>
+                <Typography variant="h5" fontWeight={700}>
+                    Verification Failed
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                    {error || 'Order not found.'}
+                </Typography>
+                <Button variant="contained" component={RouterLink} to="/orders">
+                    Go to My Orders
+                </Button>
+            </Box>
+        );
+    }
 
     const shipping = 3500
     const totalAmount = order?.items?.reduce((sum, i) => sum + i.price * i.quantity, 0)

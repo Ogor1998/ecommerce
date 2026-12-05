@@ -1,32 +1,30 @@
 import React, { useEffect, useState } from 'react'
-import { Box, Typography, InputBase, Tabs, Tab, Button, Avatar, Divider, Paper } from '@mui/material'
+import { Box, Typography, InputBase, Tabs, Tab, Button, Avatar, Divider, Paper, tableSortLabelClasses } from '@mui/material'
 import SearchIcon from '@mui/icons-material/Search';
 import { useSearchParams } from 'react-router-dom';
-import { Accordion, AccordionSummary, AccordionDetails } from '@mui/material';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { userOrders } from '../../api/orders';
-import { formatTime } from '../../utils/formatTime';
-import { formatPrice } from '../../utils/formatPrice';
-import { changeTolocalCurrency } from '../../utils/changeTolocalCurrency';
-import { Link as RouterLink } from 'react-router-dom';
 import NoOrder from './NoOrder';
 import OrdersDetailsComponent from './OrdersDetailsComponent';
+import { changeStatusColor } from '../../utils/changeStatusColor';
 
 
 
 const OrderHistory = () => {
-    const [searchQuery, setSearchQuery] = useState('');
     const [orders, setOrders] = useState([])
     const [searchParams, setSearchParams] = useSearchParams();
     const status = searchParams.get('status') || 'all';
-    const handleSearchSubmit = (e) => {
-        e.preventDefault();
-        const trimmed = searchQuery.trim();
-        if (!trimmed) return;
-        navigate(`/products/shop?q=${encodeURIComponent(trimmed)}`);
+    const q = searchParams.get('q') || ''
+    const [searchQuery, setSearchQuery] = useState(q);
+    const [loading, setloading] = useState(false)
+    const [total, setTotal] = useState(0)
+    // const [searchInput, setSearchInput] = useState(q)
+    // console.log(searchQuery)
+    const PAGE_SIZE = 5
+    const page = Number(searchParams.get('page')) || 1
+    const [totalPages, setTotalPages] = useState(1)
 
 
-    };
+
     const statusTabs = [
         { value: 'all', label: 'All Orders' },
         { value: 'processing', label: 'Processing' },
@@ -48,50 +46,41 @@ const OrderHistory = () => {
     };
 
     useEffect(() => {
+        const t = setTimeout(() => {
+            if (searchQuery !== q) updateParams({ q: searchQuery })
+        }, 400)
+        return () => clearTimeout(t)
+    }, [searchQuery])
+
+
+    useEffect(() => {
         const fetchData = async () => {
+            setloading(true)
             try {
                 const res = await userOrders({
                     params: {
+                        q: q || undefined,
                         status: status !== 'all' ? status : undefined,
+                        page,
+                        limit: PAGE_SIZE,
                     }
                 })
-                console.log(res.data)
-                setOrders(res.data)
+                console.log(res.data.orders)
+                setOrders(res.data.orders)
+                setTotal(res.data.total ?? res.data.orders.length)
+                setTotalPages(res.data.totalPages ?? 1)
             } catch (err) {
                 console.log(err?.response?.data?.message)
+            } finally {
+                setloading(false)
             }
         }
         fetchData()
-    }, [status])
+    }, [page, q, status])
 
 
-    const changeStatusColor = (status) => {
-        const colorObj = {}
-        colorObj.borderRadius = '15px'
-        colorObj.textAlign = 'center'
-        colorObj.fontSize = '12px'
-
-        if (status === 'processing') {
-            colorObj.color = '#B45309'
-            colorObj.backgroundColor = '#FEF3C7'
-        } else if (status === 'shipped') {
-            colorObj.color = '#1D4ED8'
-            colorObj.backgroundColor = '#DBEAFE'
-        }
-        else if (status === 'paid') {
-            colorObj.color = '#16A34A'
-            colorObj.backgroundColor = '#DCFCE7'
-        }
-
-        return colorObj
-    }
-
-
-    // if (orders.length === 0) {
-    //     return <NoOrder />
-    // }
     return (
-        <Box sx={{ width: '1040px', height: '1432px', }}>
+        <Box sx={{ width: '1040px', height: '1432px' }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '24px' }}>
                 <Box>
                     <Typography variant="body1" color="initial" sx={{ fontWeight: '700', fontSize: '28px' }}>
@@ -102,8 +91,8 @@ const OrderHistory = () => {
                     </Typography>
                 </Box>
                 <Box
-                    component="form"
-                    onSubmit={handleSearchSubmit}
+                    // component="form"
+                    // onSubmit={handleSearchSubmit}
                     sx={{
                         display: { xs: 'none', sm: 'flex' },
                         alignItems: 'center',
@@ -122,7 +111,7 @@ const OrderHistory = () => {
                 >
                     <SearchIcon sx={{ color: 'text.secondary', fontSize: 20, mr: 1 }} />
                     <InputBase
-                        placeholder="Search products..."
+                        placeholder="Search by order # or item..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         sx={{ fontSize: 14, width: '100%' }}
@@ -159,14 +148,20 @@ const OrderHistory = () => {
                 {/* Part 1: Top Left */}
 
                 {orders.length !== 0 ? (
-                    <OrdersDetailsComponent orders={orders} changeStatusColor={changeStatusColor} />
+                    <OrdersDetailsComponent
+                        orders={orders}
+                        changeStatusColor={changeStatusColor}
+                        loading={loading}
+                        totalPages={totalPages}
+                        page={page}
+                        total={total}
+                        updateParams={updateParams}
+                    />
                 ) : (
                     <NoOrder />
                 )}
                 {/* Part 2: Top Right */}
             </Box>
-
-
         </Box>
     )
 }
