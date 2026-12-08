@@ -1,146 +1,235 @@
-const Cart = require('../models/Cart');
-const Order = require('../models/Order');
-const User = require('../models/User');
-const crypto = require('crypto');
-const AppError = require('../utils/AppError');
-const { markOrderPaid } = require('../webhooks/PayStack')
-
-
+const Cart = require("../models/Cart");
+const Order = require("../models/Order");
+const User = require("../models/User");
+const crypto = require("crypto");
+const AppError = require("../utils/AppError");
+const { markOrderPaid } = require("../webhooks/PayStack");
 
 module.exports.checkout = async (req, res) => {
-    const cart = await Cart.findOne({ user: req.user.userId }).populate('items.product');
-    const user = await User.findById(req.user.userId);
+  const cart = await Cart.findOne({ user: req.user.userId }).populate(
+    "items.product",
+  );
+  const user = await User.findById(req.user.userId);
 
+  if (!cart || cart.items.length === 0) {
+    return res.status(400).json({
+      message: "Your cart is empty",
+    });
+  }
+  const reference = `ORD-${crypto.randomBytes(8).toString("hex")}`;
 
-    if (!cart || cart.items.length === 0) {
-        return res.status(400).json({
-            message: 'Your cart is empty'
-        });
+  const items = cart.items.map((i) => {
+    if (!i.product.isActive || i.product.stock < i.quantity) {
+      throw new AppError(`${i.product.name} is not available`, 409);
     }
-    const reference = `ORD-${crypto.randomBytes(8).toString('hex')}`
+    return {
+      product: i.product._id,
+      name: i.product.name,
+      price: i.product.price,
+      quantity: i.quantity,
+      image: i.product.images?.[0],
+    };
+  });
+  const totalAmount = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
 
-    const items = cart.items.map(i => {
-        if (!i.product.isActive || i.product.stock < i.quantity) {
-            throw new AppError(`${i.product.name} is not available`, 409)
-        }
-        return {
-            product: i.product._id,
-            name: i.product.name,
-            price: i.product.price,
-            quantity: i.quantity,
-            image: i.product.images?.[0],
-        }
-    })
-    const totalAmount = items.reduce((sum, i) => sum + i.price * i.quantity, 0)
+  console.log("this is total amount", totalAmount);
 
-    console.log('this is total amount', totalAmount)
+  const defaultAddress =
+    user.shippingAddress.find((a) => a.main) || user.shippingAddress[0];
 
-    const defaultAddress =
-        user.shippingAddress.find(a => a.main) || user.shippingAddress[0]
+  if (!defaultAddress) {
+    return res.status(404).json({
+      message: "Setup a default address first",
+    });
+  }
 
-    if (!defaultAddress) {
-        return res.status(404).json({
-            message: 'Setup a default address first'
-        })
-    }
+  const order = await Order.create({
+    user: user._id,
+    items: items,
+    totalAmount: totalAmount,
+    status: "pending",
+    shippingAddress: defaultAddress,
+    paymentReference: reference,
+    paymentStatus: "processing",
+  });
 
-    const order = await Order.create({
-        user: user._id,
-        items: items,
-        totalAmount: totalAmount,
-        status: 'pending',
-        shippingAddress: defaultAddress,
-        paymentReference: reference,
-        paymentStatus: 'processing',
-
-    })
-
-    const amountInKobo = Math.round(totalAmount * 100);
-    const resp = await fetch('https://api.paystack.co/transaction/initialize', {
-        method: 'POST',
-        headers: {
-            Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-            email: user.email,
-            amount: amountInKobo,                      // kobo
-            reference,
-            callback_url: `${process.env.CLIENT_URL}/orders/success`,
-            metadata: { orderId: order._id },
-        }),
-    })
-    const data = await resp.json()
-    if (!data.status) {
-        order.paymentStatus = 'failed'
-        await order.save()
-        throw new AppError(data.message || 'Could not start payment', 502)
-    }
-    res.json({ authorizationUrl: data.data.authorization_url, reference })
-
-}
-
+  const amountInKobo = Math.round(totalAmount * 100);
+  const resp = await fetch("https://api.paystack.co/transaction/initialize", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      email: user.email,
+      amount: amountInKobo, // kobo
+      reference,
+      callback_url: `${process.env.CLIENT_URL}/orders/success`,
+      metadata: { orderId: order._id },
+    }),
+  });
+  const data = await resp.json();
+  if (!data.status) {
+    order.paymentStatus = "failed";
+    await order.save();
+    throw new AppError(data.message || "Could not start payment", 502);
+  }
+  res.json({ authorizationUrl: data.data.authorization_url, reference });
+};
 
 module.exports.verifyOrder = async (req, res) => {
-    const order = await Order.findOne({ paymentReference: req.params.reference, user: req.user.userId }).populate('items.product', 'name slug images');
-    if (!order) return res.status(404).json({ message: 'Order not found' })
+  const order = await Order.findOne({
+    paymentReference: req.params.reference,
+    user: req.user.userId,
+  }).populate("items.product", "name slug images");
+  if (!order) return res.status(404).json({ message: "Order not found" });
 
-    if (order.paymentStatus !== 'succeeded') {
-        const r = await fetch(`https://api.paystack.co/transaction/verify/${order.paymentReference}`, {
-            headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` },
-        })
+  if (order.paymentStatus !== "succeeded") {
+    const r = await fetch(
+      `https://api.paystack.co/transaction/verify/${order.paymentReference}`,
+      {
+        headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` },
+      },
+    );
 
-        const data = await r.json()
+    const data = await r.json();
 
-        if (!data.status || data.data.status !== 'success') {
-            return res.status(400).json({
-                message: data.data?.gateway_response || 'Payment was not successful',
-                order,
-            });
-        }
-        await markOrderPaid(data.data)
+    if (!data.status || data.data.status !== "success") {
+      return res.status(400).json({
+        message: data.data?.gateway_response || "Payment was not successful",
+        order,
+      });
     }
-    res.json(await Order.findById(order._id))
-}
-
+    await markOrderPaid(data.data);
+  }
+  res.json(await Order.findById(order._id));
+};
 
 module.exports.userOrders = async (req, res) => {
-    const page = Math.max(Number(req.query.page) || 1, 1)
-    const limit = Math.min(Number(req.query.limit) || 6, 50)   // cap it
-    const skip = (page - 1) * limit
+  const page = Math.max(Number(req.query.page) || 1, 1);
+  const limit = Math.min(Number(req.query.limit) || 6, 50); // cap it
+  const skip = (page - 1) * limit;
+  const { q, status } = req.query;
+  const filter = { user: req.user.userId };
+  if (q && q.trim() !== "") {
+    // Escape special regex characters to prevent ReDoS / syntax errors
+    const safeQuery = q.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(safeQuery, "i");
+
+    filter.$or = [{ paymentReference: regex }, { "items.name": regex }];
+  }
+
+  const allowedStatuses = [
+    "paid",
+    "processing",
+    "shipped",
+    "delivered",
+    "cancelled",
+  ];
+
+  if (status && status !== "all" && allowedStatuses.includes(status)) {
+    filter.status = status;
+  }
+
+  const [orders, total] = await Promise.all([
+    Order.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean()
+      .populate("items.product", "name slug images category"),
+
+    Order.countDocuments(filter),
+  ]);
+  res.json({
+    orders,
+    total,
+    totalPages: Math.ceil(total / limit),
+    pagination: { hasMore: skip + orders.length < total },
+  });
+};
+
+module.exports.allOrders = async (req, res) => {
+  try {
+    const page = Math.max(Number(req.query.page) || 1, 1);
+    const limit = Math.min(Number(req.query.limit) || 10, 50);
+    const skip = (page - 1) * limit;
+
     const { q, status } = req.query;
-    const filter = { user: req.user.userId };
-    if (q && q.trim() !== '') {
-        // Escape special regex characters to prevent ReDoS / syntax errors
-        const safeQuery = q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const regex = new RegExp(safeQuery, 'i');
+    const filter = {};
 
-        filter.$or = [
-            { paymentReference: regex },
-            { 'items.name': regex }
-        ];
+    if (q && q.trim() !== "") {
+      const safeQuery = q.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const regex = new RegExp(safeQuery, "i");
+      const matchingUsers = await User.find({
+        $or: [{ firstname: regex }, { lastname: regex }, { email: regex }],
+      })
+        .select("_id")
+        .lean();
+
+      const matchingUserIds = matchingUsers.map((u) => u._id);
+
+      // 2. Search Order fields OR match any of those user IDs
+      filter.$or = [
+        { paymentReference: regex },
+        { "items.name": regex },
+        { user: { $in: matchingUserIds } },
+      ];
     }
 
-    const allowedStatuses = ['paid', 'processing', 'shipped', 'delivered', 'cancelled'];
+    const allowedStatuses = [
+      "paid",
+      "pending",
+      "shipped",
+      "delivered",
+      "cancelled",
+    ];
 
-    if (status && status !== 'all' && allowedStatuses.includes(status)) {
-        filter.status = status
+    if (status && status !== "all" && allowedStatuses.includes(status)) {
+      filter.status = status;
     }
 
-    const [orders, total] = await Promise.all([
-        Order.find(filter)
-            .sort({ createdAt: -1 })
-            .skip(skip)
-            .limit(limit)
-            .lean()
-            .populate('items.product', 'name slug images category'),
+    // Run all queries concurrently using the Order model
+    const [
+      orders,
+      total,
+      totalResult,
+      ordersShipped,
+      ordersRefunded,
+      ordersToFulfill,
+    ] = await Promise.all([
+      Order.find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .populate("user", "firstname lastname email")
+        .lean(),
+      Order.countDocuments(filter),
+      Order.aggregate([
+        // { $match: { paymentStatus: "paid" } },
+        { $group: { _id: null, total: { $sum: "$totalAmount" } } },
+      ]),
+      Order.countDocuments({ status: "shipped" }),
+      Order.countDocuments({ paymentStatus: "refunded" }),
+      Order.countDocuments({ status: { $in: ["pending", "processing"] } }),
+    ]);
 
-        Order.countDocuments(filter),
-    ])
-    res.json({
-        orders,
-        total,
-        totalPages: Math.ceil(total / limit),
-        pagination: { hasMore: skip + orders.length < total },
-    })
-}
+    const orderTotal = totalResult[0]?.total || 0;
+
+    res.status(200).json({
+      orders,
+      numbers: {
+        orderTotal,
+        ordersShipped,
+        ordersRefunded,
+        ordersToFulfill,
+      },
+      total,
+      totalPages: Math.ceil(total / limit),
+      pagination: { hasMore: skip + orders.length < total },
+    });
+  } catch (error) {
+    console.error("Error fetching orders:", error);
+    res.status(500).json({ message: "Server error fetching orders" });
+  }
+};

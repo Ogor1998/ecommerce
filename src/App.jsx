@@ -2,7 +2,7 @@ import { useState } from "react";
 import "./App.css";
 import { Link, Routes, Route } from "react-router-dom";
 import Login from "./users/Login";
-import Register from "./users/Registerv12";
+import Register from "./users/Register";
 import Home from "./pages/Home";
 import Shop from "./pages/Shop";
 import { Navigate } from "react-router-dom";
@@ -21,7 +21,7 @@ import OrderHistory from "./components/order/OrderHistory";
 import SecuritySettings from "./components/security/SecuritySettings";
 import AdminOrders from "./components/admin/AdminOrders";
 
-// import { Box, Fab, ShoppingBagIcon } from '@mui/material'
+// import { Box, Fab, ShoppingBagIcon } from '@mui/material'å
 
 function App() {
   return (

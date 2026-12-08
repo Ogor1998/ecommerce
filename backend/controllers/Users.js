@@ -4,7 +4,7 @@ const { sendToken } = require("../utils/setAuthToken");
 const { isLoggedIn } = require("../middleware/auth");
 
 module.exports.register = async (req, res) => {
-  const { firstname, lastname, username, email, password, role } = req.body;
+  const { firstname, lastname, username, email, password } = req.body;
   const hashedPassword = await bcrypt.hash(password, 10);
   const user = new User({
     firstname,
@@ -12,13 +12,15 @@ module.exports.register = async (req, res) => {
     username,
     email,
     password: hashedPassword,
-    role,
+    role: "customer",
   });
 
   await user.save();
 
   sendToken(res, user);
   const { password: _pw, ...safeUser } = user.toObject();
+
+  console.log("this is newly registered user", safeUser);
 
   res.json({
     message: "User Registered Successfully",
@@ -45,6 +47,8 @@ module.exports.login = async (req, res) => {
     });
   }
   sendToken(res, user);
+
+  console.log("this is newly registered user", user);
 
   res.json({
     message: "Logged in successfully",

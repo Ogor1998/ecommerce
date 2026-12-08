@@ -9,6 +9,9 @@ import DialogTitle from "@mui/material/DialogTitle";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import PasswordComponent from "./PasswordComponent";
 import { IconButton, Typography, Button } from "@mui/material";
+import { deleteAccount } from "../../api/users";
+import { useNotification } from "../../context/NotificationContext";
+import { useNavigate } from "react-router-dom";
 
 const DeleteAccountDialog = ({
   handleClose,
@@ -17,6 +20,26 @@ const DeleteAccountDialog = ({
   formData,
   errors,
 }) => {
+  const { setMessage } = useNotification();
+  const navigate = useNavigate();
+  const userAccountDelete = async () => {
+    try {
+      const res = await deleteAccount(formData.password);
+      setMessage({
+        text: res.data.message,
+        severity: "error",
+      });
+      navigate("/products");
+    } catch (err) {
+      setMessage({
+        text: err?.response?.data?.message,
+        severity: "error",
+      });
+    }
+    {
+    }
+  };
+
   return (
     <Dialog
       open={open}
@@ -67,7 +90,7 @@ const DeleteAccountDialog = ({
         <Button onClick={handleClose} autoFocus variant="outlined">
           Cancel
         </Button>
-        <Button onClick={handleClose} variant="contained" color="error">
+        <Button onClick={userAccountDelete} variant="contained" color="error">
           Delete Account
         </Button>
       </DialogActions>

@@ -84,16 +84,6 @@ const SecuritySettings = () => {
         gap: "24px",
       }}
     >
-      {/* 
-    <Paper
-      sx={{
-        width: "1040px",
-        p: 3,
-        display: "flex",
-        flexDirection: "column",
-        gap: "24px",
-      }}
-    > */}
       <Box>
         <Typography
           variant="body1"
