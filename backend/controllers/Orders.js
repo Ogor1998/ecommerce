@@ -210,7 +210,9 @@ module.exports.allOrders = async (req, res) => {
         { $group: { _id: null, total: { $sum: "$totalAmount" } } },
       ]),
       Order.countDocuments({ status: "shipped" }),
-      Order.countDocuments({ paymentStatus: "refunded" }),
+      Order.countDocuments({
+        status: { $in: ["refunded", "cancelled"] },
+      }),
       Order.countDocuments({ status: { $in: ["pending", "processing"] } }),
     ]);
 
@@ -233,3 +235,118 @@ module.exports.allOrders = async (req, res) => {
     res.status(500).json({ message: "Server error fetching orders" });
   }
 };
+
+module.exports.updateOrderStatus = async (req, res) => {
+  const { status } = req.body;
+  console.log("this is status", status);
+  const { orderId } = req.params;
+  const order = await Order.findById(orderId);
+  if (!order) {
+    return res.status(404).json({
+      message: "Order not found",
+    });
+  }
+  order.status = status;
+  await order.save();
+
+  //   console.log(order);
+  res.json({
+    message: `You updated the order ${order.paymentReference} status to ${status}`,
+    order,
+  });
+};
+
+module.exports.updateBulkOrderStatus = async (req, res) => {
+  const { selectedIds } = req.body;
+
+  if (!Array.isArray(selectedIds) || selectedIds.length === 0) {
+    return res
+      .status(400)
+      .json({ message: "selectedIds must be a non-empty array." });
+  }
+
+  const orders = await Order.updateMany(
+    { _id: { $in: selectedIds } },
+    { $set: { status: "shipped" } },
+  );
+
+  if (orders.matchedCount === 0) {
+    return res.status(404).json({ message: "No matching orders found." });
+  }
+
+  res.status(200).json({
+    message: `Successfully updated ${orders.modifiedCount} order(s) to delivered.`,
+    modifiedCount: orders.modifiedCount,
+  });
+};
+module.exports.updateBulkAllOrderStatus = async (req, res) => {
+  console.log("gets here");
+  const { selectedIds, status } = req.body;
+  console.log("gets status", status);
+  console.log("gets selectedId", selectedIds);
+
+  const ALLOWED_STATUSES = [
+    "pending",
+    "paid",
+    "processing",
+    "shipped",
+    "delivered",
+    "cancelled",
+  ];
+
+  if (!Array.isArray(selectedIds) || selectedIds.length === 0) {
+    return res
+      .status(400)
+      .json({ message: "selectedIds must be a non-empty array." });
+  }
+
+  const orders = await Order.updateMany(
+    { _id: { $in: selectedIds } },
+    { $set: { status: status } },
+  );
+  if (!ALLOWED_STATUSES.includes(status)) {
+    return res.status(400).json({ message: `Invalid status: ${status}` });
+  }
+
+  if (orders.matchedCount === 0) {
+    return res.status(404).json({ message: "No matching orders found." });
+  }
+
+  res.status(200).json({
+    message: `Successfully updated ${orders.modifiedCount} order(s) to ${status}.`,
+    modifiedCount: orders.modifiedCount,
+  });
+};
+
+// module.exports.updateBulkOrderStatus = async (req, res) => {
+//   try {
+//     const { selectedIds } = req.body;
+
+//     if (!Array.isArray(selectedIds) || selectedIds.length === 0) {
+//       return res
+//         .status(400)
+//         .json({ message: "selectedIds must be a non-empty array." });
+//     }
+
+//     const orders = await Order.find({ _id: { $in: selectedIds } });
+
+//     // Update and save all documents concurrently
+//     await Promise.all(
+//       orders.map((order) => {
+//         order.status = "delivered";
+//         return order.save();
+//       }),
+//     );
+
+//     res.status(200).json({
+//       message: "You updated the status to delivered",
+//       orders,
+//     });
+//   } catch (error) {
+//     console.error("Bulk update error:", error);
+//     res.status(500).json({
+//       message: "Failed to update order statuses.",
+//       error: error.message,
+//     });
+//   }
+// };

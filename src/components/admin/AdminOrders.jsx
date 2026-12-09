@@ -26,7 +26,11 @@ import DownloadIcon from "@mui/icons-material/Download";
 import HeadingCards from "./components/HeadingCards";
 
 import { useSearchParams } from "react-router-dom";
-import { adminOrders } from "../../api/orders";
+import {
+  adminOrders,
+  adminUpdateBulkOrderStatus,
+  adminUpdateBulkAllOrderStatus,
+} from "../../api/orders";
 import { useNotification } from "../../context/NotificationContext";
 import { changeTolocalCurrency } from "../../utils/changeTolocalCurrency";
 import OrdersTable from "./components/OrdersTable";
@@ -55,6 +59,7 @@ const PAGE_SIZE = 10;
 const AdminOrders = () => {
   const [open, setOpen] = useState(false);
   const [seletedOrder, setSelectedOrder] = useState({});
+  const [orders, setOrders] = useState([]);
   const toggleDrawer = (order, newOpen) => () => {
     setOpen(newOpen);
     setSelectedOrder(order);
@@ -75,6 +80,55 @@ const AdminOrders = () => {
   // 1. State to store the array of selected order IDs
   const [selectedOrderIds, setSelectedOrderIds] = useState([]);
 
+  const onBulkUpdate = async (selectedOrderIds, status) => {
+    try {
+      const res = await adminUpdateBulkAllOrderStatus(selectedOrderIds, status);
+      setMessage({
+        text: res.data.message,
+        severity: "success",
+      });
+
+      setOrders((prevOrders) =>
+        prevOrders.map((order) =>
+          selectedOrderIds.includes(order._id)
+            ? { ...order, status: status }
+            : order,
+        ),
+      );
+      // setSelectedOrderIds([]);
+    } catch (err) {
+      setMessage({
+        text: err?.response?.data?.message,
+        severity: "error",
+      });
+    }
+  };
+
+  const markAsShipped = async () => {
+    try {
+      console.log("these are the ids", selectedOrderIds);
+      const res = await adminUpdateBulkOrderStatus(selectedOrderIds);
+      setMessage({
+        text: res.data.message,
+        severity: "success",
+      });
+
+      setOrders((prevOrders) =>
+        prevOrders.map((order) =>
+          selectedOrderIds.includes(order._id)
+            ? { ...order, status: "shipped" }
+            : order,
+        ),
+      );
+      // setSelectedOrderIds([]);
+    } catch (err) {
+      setMessage({
+        text: err?.response?.data?.message,
+        severity: "error",
+      });
+    }
+  };
+
   // 2. Handler passed to OrdersTable
   const handleSelectionChange = (newSelectedIds) => {
     setSelectedOrderIds(newSelectedIds);
@@ -90,7 +144,6 @@ const AdminOrders = () => {
     setSearchParams(next);
   };
 
-  const [orders, setOrders] = useState([]);
   const [orderNumbers, setOrderNumbers] = useState({});
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -126,6 +179,14 @@ const AdminOrders = () => {
     };
     fetchData();
   }, [q, status, page, PAGE_SIZE]);
+
+  const handleOrderStatusUpdated = (orderId, newStatus) => {
+    setOrders((prevOrders) =>
+      prevOrders.map((order) =>
+        order._id === orderId ? { ...order, status: newStatus } : order,
+      ),
+    );
+  };
 
   return (
     <Box
@@ -265,13 +326,35 @@ const AdminOrders = () => {
             <Typography variant="subtitle2">
               {selectedOrderIds.length} order(s) selected
             </Typography>
-            <Button variant="contained" startIcon={<LocalShippingIcon />}>
+            <Button
+              variant="contained"
+              onClick={() => markAsShipped()}
+              startIcon={<LocalShippingIcon />}
+            >
               Mark as Shipped
             </Button>
             <BulkFulfillmentDropdown
               selectedIds={selectedOrderIds}
+              onBulkUpdate={onBulkUpdate}
               // onBulkUpdate={handleBulkStatusUpdate}
             />
+
+            <Button
+              size="small"
+              onClick={() => setSelectedOrderIds([])}
+              variant="outlined"
+              sx={{
+                textTransform: "none",
+                fontSize: "13px",
+                fontWeight: 500,
+                color: "#6B7280",
+
+                "&:hover": { color: "#111827", backgroundColor: "transparent" },
+                marginLeft: "auto",
+              }}
+            >
+              Clear selection
+            </Button>
           </Stack>
         )}
 
@@ -279,6 +362,7 @@ const AdminOrders = () => {
           orders={orders}
           onSelectionChange={handleSelectionChange}
           toggleDrawer={toggleDrawer}
+          onOrderStatusUpdated={handleOrderStatusUpdated}
         />
         {/* Footer Pagination */}
         {!loading && totalPages > 1 && (
@@ -314,6 +398,7 @@ const AdminOrders = () => {
           toggleDrawer={toggleDrawer}
           open={open}
           seletedOrder={seletedOrder}
+          setSelectedOrder={setSelectedOrder}
         />
       </Paper>
     </Box>

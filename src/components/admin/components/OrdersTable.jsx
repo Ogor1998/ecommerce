@@ -16,17 +16,23 @@ import {
   AvatarGroup,
 } from "@mui/material";
 import PaymentStatusBadge from "./PaymentStatusBadge";
-import FulfillmentStatusBadge from "./FulfillmentStatusBadge";
 import { changeTolocalCurrency } from "../../../utils/changeTolocalCurrency";
 import { formatTime } from "../../../utils/formatTime";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import OrdersDrawer from "./OrdersDrawer";
+import { useNotification } from "../../../context/NotificationContext";
 import FulfillmentStatusDropdown from "./FulfillmentStatusDropdown";
+import { adminUpdateOrderStatus } from "../../../api/orders";
+import OrderRowActionsMenu from "./OrderRowActionsMenu";
 
-const OrdersTable = ({ orders = [], onSelectionChange, toggleDrawer }) => {
+const OrdersTable = ({
+  orders = [],
+  onSelectionChange,
+  toggleDrawer,
+  onOrderStatusUpdated,
+}) => {
   const [selected, setSelected] = useState([]);
-
+  const { setMessage } = useNotification();
   // Helper to update state and notify parent component if callback is provided
   const updateSelection = (newSelected) => {
     setSelected(newSelected);
@@ -70,6 +76,26 @@ const OrdersTable = ({ orders = [], onSelectionChange, toggleDrawer }) => {
 
   const numSelected = selected.length;
   const rowCount = orders.length;
+
+  const onStatusChange = async (orderId, status) => {
+    try {
+      const res = await adminUpdateOrderStatus(orderId, status);
+
+      if (onOrderStatusUpdated) {
+        onOrderStatusUpdated(orderId, status);
+      }
+
+      setMessage({
+        text: res.data.message,
+        severity: "success",
+      });
+    } catch (err) {
+      setMessage({
+        text: err?.response?.data?.message,
+        severity: "error",
+      });
+    }
+  };
 
   return (
     <TableContainer>
@@ -274,6 +300,7 @@ const OrdersTable = ({ orders = [], onSelectionChange, toggleDrawer }) => {
                     <FulfillmentStatusDropdown
                       orderId={order._id}
                       status={order.status}
+                      onStatusChange={onStatusChange}
                     />
                   </TableCell>
 
@@ -284,9 +311,7 @@ const OrdersTable = ({ orders = [], onSelectionChange, toggleDrawer }) => {
                     >
                       <VisibilityIcon />
                     </IconButton>
-                    <IconButton>
-                      <MoreVertIcon />
-                    </IconButton>
+                    <OrderRowActionsMenu order={order} />
                   </TableCell>
                 </TableRow>
               );

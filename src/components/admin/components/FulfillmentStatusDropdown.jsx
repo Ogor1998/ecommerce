@@ -16,12 +16,12 @@ const FULFILLMENT_STATUS_CONFIG = {
     color: "#B45309",
     dot: "#D97706",
   },
-  processing: {
-    label: "Processing",
-    bg: "#FEF3C7",
-    color: "#B45309",
-    dot: "#D97706",
-  },
+  // processing: {
+  //   label: "Processing",
+  //   bg: "#FEF3C7",
+  //   color: "#B45309",
+  //   dot: "#D97706",
+  // },
   shipped: {
     label: "Shipped",
     bg: "#DBEAFE",
@@ -45,7 +45,7 @@ const FULFILLMENT_STATUS_CONFIG = {
 const SELECTABLE_STATUSES = [
   "pending",
   "paid",
-  "processing",
+  // "processing",
   "shipped",
   "delivered",
   "cancelled",

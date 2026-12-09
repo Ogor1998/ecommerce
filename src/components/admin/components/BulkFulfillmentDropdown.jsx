@@ -34,10 +34,10 @@ const BULK_ACTIONS = [
   },
   {
     status: "cancelled",
-    label: "Cancel Selected Orders",
+    label: "Mark as Cancelled",
     icon: CancelOutlinedIcon,
     color: "#DC2626",
-    dividerBefore: true,
+    // dividerBefore: true,
   },
 ];
 
@@ -135,7 +135,7 @@ export const BulkFulfillmentDropdown = ({
           const IconComponent = action.icon;
           return (
             <React.Fragment key={action.status}>
-              {action.dividerBefore && <Divider sx={{ my: 0.5 }} />}
+              {/* {action.dividerBefore && <Divider sx={{ my: 0.5 }} />} */}
               <MenuItem
                 onClick={() => handleAction(action.status)}
                 sx={{
