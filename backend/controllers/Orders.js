@@ -4,6 +4,7 @@ const User = require("../models/User");
 const crypto = require("crypto");
 const AppError = require("../utils/AppError");
 const { markOrderPaid } = require("../webhooks/PayStack");
+const Product = require("../models/Product");
 
 module.exports.checkout = async (req, res) => {
   const cart = await Cart.findOne({ user: req.user.userId }).populate(
@@ -169,7 +170,6 @@ module.exports.allOrders = async (req, res) => {
 
       const matchingUserIds = matchingUsers.map((u) => u._id);
 
-      // 2. Search Order fields OR match any of those user IDs
       filter.$or = [
         { paymentReference: regex },
         { "items.name": regex },
@@ -189,15 +189,7 @@ module.exports.allOrders = async (req, res) => {
       filter.status = status;
     }
 
-    // Run all queries concurrently using the Order model
-    const [
-      orders,
-      total,
-      totalResult,
-      ordersShipped,
-      ordersRefunded,
-      ordersToFulfill,
-    ] = await Promise.all([
+    const [orders, total] = await Promise.all([
       Order.find(filter)
         .sort({ createdAt: -1 })
         .skip(skip)
@@ -205,27 +197,10 @@ module.exports.allOrders = async (req, res) => {
         .populate("user", "firstname lastname email")
         .lean(),
       Order.countDocuments(filter),
-      Order.aggregate([
-        // { $match: { paymentStatus: "paid" } },
-        { $group: { _id: null, total: { $sum: "$totalAmount" } } },
-      ]),
-      Order.countDocuments({ status: "shipped" }),
-      Order.countDocuments({
-        status: { $in: ["refunded", "cancelled"] },
-      }),
-      Order.countDocuments({ status: { $in: ["pending", "processing"] } }),
     ]);
-
-    const orderTotal = totalResult[0]?.total || 0;
 
     res.status(200).json({
       orders,
-      numbers: {
-        orderTotal,
-        ordersShipped,
-        ordersRefunded,
-        ordersToFulfill,
-      },
       total,
       totalPages: Math.ceil(total / limit),
       pagination: { hasMore: skip + orders.length < total },
@@ -233,6 +208,93 @@ module.exports.allOrders = async (req, res) => {
   } catch (error) {
     console.error("Error fetching orders:", error);
     res.status(500).json({ message: "Server error fetching orders" });
+  }
+};
+
+module.exports.getOverviewStats = async (req, res) => {
+  try {
+    const { startDate, endDate } = req.query;
+
+    // Build createdAt filter when a date preset is selected (omitted for "All Time")
+    const dateFilter = {};
+    if (startDate || endDate) {
+      dateFilter.createdAt = {};
+      if (startDate) dateFilter.createdAt.$gte = new Date(startDate);
+      if (endDate) dateFilter.createdAt.$lte = new Date(endDate);
+    }
+
+    const paidMatch = {
+      ...dateFilter,
+      paymentStatus: { $in: ["paid", "succeeded"] },
+    };
+
+    const [
+      revenueAgg,
+      totalOrders,
+      ordersShipped,
+      ordersRefunded,
+      ordersToFulfill,
+      lowStock,
+      totalCustomers,
+      newCustomers,
+      recentOrders,
+    ] = await Promise.all([
+      Order.aggregate([
+        { $match: paidMatch },
+        {
+          $group: {
+            _id: null,
+            totalRevenue: { $sum: "$totalAmount" },
+            avgOrderValue: { $avg: "$totalAmount" },
+            paidOrdersCount: { $sum: 1 },
+          },
+        },
+      ]),
+      Order.countDocuments(dateFilter),
+      Order.countDocuments({ ...dateFilter, status: "shipped" }),
+      Order.countDocuments({
+        ...dateFilter,
+        status: { $in: ["refunded", "cancelled"] },
+      }),
+      Order.countDocuments({
+        ...dateFilter,
+        status: { $in: ["paid", "pending", "processing"] },
+      }),
+      // Current inventory snapshot (not date-filtered)
+      Product.countDocuments({ stock: { $gt: 0, $lt: 10 } }),
+      User.countDocuments({ role: "customer" }),
+      User.countDocuments({ role: "customer", ...dateFilter }),
+      Order.find(dateFilter)
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .populate("user", "firstname lastname email")
+        .lean(),
+    ]);
+
+    const summary = revenueAgg[0] || {
+      totalRevenue: 0,
+      avgOrderValue: 0,
+      paidOrdersCount: 0,
+    };
+
+    res.status(200).json({
+      numbers: {
+        orderTotal: summary.totalRevenue,
+        avgOrder: Math.round(summary.avgOrderValue || 0),
+        paidOrdersCount: summary.paidOrdersCount,
+        totalOrders,
+        ordersShipped,
+        ordersRefunded,
+        ordersToFulfill,
+        lowStock,
+        totalCustomers,
+        newCustomers,
+      },
+      recentOrders,
+    });
+  } catch (error) {
+    console.error("Error fetching overview stats:", error);
+    res.status(500).json({ message: "Server error fetching overview stats" });
   }
 };
 

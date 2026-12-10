@@ -20,8 +20,7 @@ import PaymentSuccess from "./components/checkout/PaymentSuccess";
 import OrderHistory from "./components/order/OrderHistory";
 import SecuritySettings from "./components/security/SecuritySettings";
 import AdminOrders from "./components/admin/AdminOrders";
-
-// import { Box, Fab, ShoppingBagIcon } from '@mui/material'å
+import AdminCustomers from "./components/admin/AdminCustomers";
 
 function App() {
   return (
@@ -46,7 +45,7 @@ function App() {
           <Route path="products/new" element={<ProductForm />} />
           <Route path="products/:slug/edit" element={<ProductForm />} />
           <Route path="orders" element={<AdminOrders />} />
-          {/* <Route path="customers" element={<AdminCustomers />} />  */}
+          <Route path="customers" element={<AdminCustomers />} />
         </Route>
 
         <Route path="/login" element={<Login />} />

@@ -11,5 +11,6 @@ export const changePassword = (form) => {
   return api.post("/change-password", form);
 };
 export const deleteAccount = (form) => {
+  // console.log("this is api form", form);
   return api.post("/delete-account", form);
 };

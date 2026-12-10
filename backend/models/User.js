@@ -1,33 +1,36 @@
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 const { Schema } = mongoose;
-const Address = require('./Address')
+const Address = require("./Address");
 
-
-
-
-const userSchema = new Schema({
+const userSchema = new Schema(
+  {
     email: {
-        type: String,
-        required: true,
-        unique: true,
+      type: String,
+      required: true,
+      unique: true,
     },
     username: {
-        type: String,
-        required: true,
-        unique: true
+      type: String,
+      required: true,
+      unique: true,
     },
     role: {
-        type: String,
-        enum: ['customer', 'admin'],
-        default: 'customer'
+      type: String,
+      enum: ["customer", "admin"],
+      default: "customer",
     },
     password: String,
     firstname: String,
     lastname: String,
     image: String,
     description: String,
-    shippingAddress: [Address]
-}, { timestamps: true })
+    active: {
+      type: Boolean,
+      default: true,
+    },
+    shippingAddress: [Address],
+  },
+  { timestamps: true },
+);
 
-
-module.exports = mongoose.model('User', userSchema)
+module.exports = mongoose.model("User", userSchema);

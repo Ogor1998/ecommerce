@@ -14,12 +14,6 @@ import {
   FormControl,
   MenuItem,
   Select,
-  TableContainer,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -27,7 +21,6 @@ import HeadingCards from "./components/HeadingCards";
 
 import { useSearchParams } from "react-router-dom";
 import {
-  adminOrders,
   adminUpdateBulkOrderStatus,
   adminUpdateBulkAllOrderStatus,
 } from "../../api/orders";
@@ -37,6 +30,7 @@ import OrdersTable from "./components/OrdersTable";
 import LocalShippingIcon from "@mui/icons-material/LocalShipping";
 import BulkFulfillmentDropdown from "./components/BulkFulfillmentDropdown";
 import OrdersDrawer from "./components/OrdersDrawer";
+import { useOrder } from "../../context/OrderContext";
 
 const statusTabs = [
   { value: "all", label: "All" },
@@ -58,8 +52,11 @@ const PAGE_SIZE = 10;
 
 const AdminOrders = () => {
   const [open, setOpen] = useState(false);
+  const { orders, setOrders, orderNumbers, setSearchInput, searchInput } =
+    useOrder();
   const [seletedOrder, setSelectedOrder] = useState({});
-  const [orders, setOrders] = useState([]);
+  // const [orders, setOrders] = useState([]);
+  // const [orderNumbers, setOrderNumbers] = useState({});
   const toggleDrawer = (order, newOpen) => () => {
     setOpen(newOpen);
     setSelectedOrder(order);
@@ -73,7 +70,7 @@ const AdminOrders = () => {
   const sort = searchParams.get("sort") || "-createdAt";
   const page = Number(searchParams.get("page")) || 1;
   const q = searchParams.get("q") || "";
-  const [searchInput, setSearchInput] = useState(q);
+  // const [searchInput, setSearchInput] = useState(q);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(false);
 
@@ -133,52 +130,6 @@ const AdminOrders = () => {
   const handleSelectionChange = (newSelectedIds) => {
     setSelectedOrderIds(newSelectedIds);
   };
-
-  const updateParams = (changes, resetPage = true) => {
-    const next = new URLSearchParams(searchParams);
-    Object.entries(changes).forEach(([key, value]) => {
-      if (!value || value === "all") next.delete(key);
-      else next.set(key, value);
-    });
-    if (resetPage) next.delete("page");
-    setSearchParams(next);
-  };
-
-  const [orderNumbers, setOrderNumbers] = useState({});
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (searchInput !== q) updateParams({ q: searchInput });
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [searchInput]);
-
-  useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      try {
-        const res = await adminOrders({
-          params: {
-            q: q || undefined,
-            status: status !== "all" ? status : undefined,
-            // sort,
-            page,
-            limit: PAGE_SIZE,
-          },
-        });
-        console.log(res.data);
-        setOrders(res.data.orders);
-        setOrderNumbers(res.data.numbers);
-        setTotalPages(res.data.totalPages);
-      } catch (err) {
-        setMessage({
-          text: "Failed to load admin orders",
-        });
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, [q, status, page, PAGE_SIZE]);
 
   const handleOrderStatusUpdated = (orderId, newStatus) => {
     setOrders((prevOrders) =>

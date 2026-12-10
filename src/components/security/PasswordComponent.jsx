@@ -23,7 +23,6 @@ const PasswordComponent = ({
   const handleMouseUpPassword = (event) => {
     event.preventDefault();
   };
-  console.log("this is current value", value);
 
   return (
     <TextField

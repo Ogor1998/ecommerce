@@ -30,8 +30,13 @@ module.exports.register = async (req, res) => {
 };
 
 module.exports.login = async (req, res) => {
-  // let triesCount
   const { username, password } = req.body;
+  if (!username || !password) {
+    return res.status(400).json({
+      message: "Username and password are required",
+      isLoggedIn: false,
+    });
+  }
   const user = await User.findOne({ username });
   if (!user) {
     return res.status(404).json({
@@ -46,9 +51,14 @@ module.exports.login = async (req, res) => {
       isLoggedIn: false,
     });
   }
-  sendToken(res, user);
 
-  console.log("this is newly registered user", user);
+  if (!user.active) {
+    return res.status(403).json({
+      message: "This account has been deactivated",
+      isLoggedIn: false,
+    });
+  }
+  sendToken(res, user);
 
   res.json({
     message: "Logged in successfully",
@@ -99,18 +109,63 @@ module.exports.changePassword = async (req, res) => {
 
 module.exports.deleteAccount = async (req, res) => {
   const { password } = req.body;
+  console.log(password);
+
+  if (!password) {
+    return res.status(400).json({ message: "Password is required" });
+  }
   const user = await User.findById(req.user.userId);
   if (!user) {
     return res.status(401).json({
       message: "You dont have permission to do that",
     });
   }
-  const isValid = bcrypt.compare(password, user.password);
-  if (isValid) {
-    await User.findByIdAndDelete(req.user.userId);
+  const isValid = await bcrypt.compare(password, user.password);
+  if (!isValid) {
+    return res.status(401).json({ message: "Incorrect password" });
   }
+
+  // await User.findByIdAndDelete(req.user.userId);
+  user.active = false;
+  await user.save();
+  console.log(user);
   res.json({
     message: "You deleted your account",
     isLoggedIn: false,
   });
 };
+
+// module.exports.deleteAccount = async (req, res) => {
+//   try {
+//     const { password } = req.body;
+
+//     if (!password) {
+//       return res.status(400).json({ message: "Password is required" });
+//     }
+
+//     const user = await User.findById(req.user.userId);
+//     if (!user) {
+//       return res.status(404).json({ message: "User not found" });
+//     }
+
+//     // 1. Add 'await' so it evaluates to a boolean, not a Promise object
+//     const isValid = await bcrypt.compare(password, user.password);
+
+//     // 2. Return an error if the password does not match
+//     if (!isValid) {
+//       return res.status(401).json({ message: "Incorrect password" });
+//     }
+
+//     // 3. Explicitly set to false instead of toggling
+//     user.active = false;
+//     await user.save();
+
+//     return res.status(200).json({
+//       message: "You deleted your account",
+//       isLoggedIn: false,
+//     });
+//   } catch (error) {
+//     console.error("Delete account error:", error);
+//     return res.status(500).json({ message: "Server error" });
+//   }
+// };

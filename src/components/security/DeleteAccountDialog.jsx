@@ -22,9 +22,10 @@ const DeleteAccountDialog = ({
 }) => {
   const { setMessage } = useNotification();
   const navigate = useNavigate();
-  const userAccountDelete = async () => {
+  const userAccountDelete = async (e) => {
+    e.preventDefault();
     try {
-      const res = await deleteAccount(formData.password);
+      const res = await deleteAccount({ password: formData.password });
       setMessage({
         text: res.data.message,
         severity: "error",
