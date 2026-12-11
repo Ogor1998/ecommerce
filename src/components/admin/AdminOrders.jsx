@@ -21,16 +21,16 @@ import HeadingCards from "./components/HeadingCards";
 
 import { useSearchParams } from "react-router-dom";
 import {
-  adminUpdateBulkOrderStatus,
   adminUpdateBulkAllOrderStatus,
-} from "../../api/orders";
+  adminUpdateBulkOrderStatus,
+} from "../../api/admin";
 import { useNotification } from "../../context/NotificationContext";
 import { changeTolocalCurrency } from "../../utils/changeTolocalCurrency";
 import OrdersTable from "./components/OrdersTable";
 import LocalShippingIcon from "@mui/icons-material/LocalShipping";
 import BulkFulfillmentDropdown from "./components/BulkFulfillmentDropdown";
 import OrdersDrawer from "./components/OrdersDrawer";
-import { useOrder } from "../../context/OrderContext";
+import { useAdmin } from "../../context/AdminContext";
 
 const statusTabs = [
   { value: "all", label: "All" },
@@ -53,7 +53,7 @@ const PAGE_SIZE = 10;
 const AdminOrders = () => {
   const [open, setOpen] = useState(false);
   const { orders, setOrders, orderNumbers, setSearchInput, searchInput } =
-    useOrder();
+    useAdmin();
   const [seletedOrder, setSelectedOrder] = useState({});
   // const [orders, setOrders] = useState([]);
   // const [orderNumbers, setOrderNumbers] = useState({});

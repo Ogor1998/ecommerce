@@ -19,7 +19,7 @@ import { formatTime } from "../../../utils/formatTime";
 import FulfillmentStatusBadge from "./FulfillmentStatusBadge";
 import { statusOptions } from "../../../utils/statusOptions";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
-import { adminUpdateOrderStatus } from "../../../api/orders";
+import { adminUpdateOrderStatus } from "../../../api/admin";
 import { useNotification } from "../../../context/NotificationContext";
 
 // Inside your component:

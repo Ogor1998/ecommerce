@@ -8,7 +8,7 @@ import { AuthProvider } from "./context/AuthContext.jsx";
 import { NotificationProvider } from "./context/NotificationContext.jsx";
 import { CartProvider } from "./context/CartContext.jsx";
 import { ProfileProvider } from "./context/ProfileContext.jsx";
-import { OrderProvider } from "./context/OrderContext.jsx";
+import { AdminProvider } from "./context/AdminContext.jsx";
 import "@fontsource/roboto/300.css";
 import "@fontsource/roboto/400.css";
 import "@fontsource/roboto/500.css";
@@ -24,7 +24,7 @@ createRoot(document.getElementById("root")).render(
     <BrowserRouter>
       <NotificationProvider>
         <AuthProvider>
-          <OrderProvider>
+          <AdminProvider>
             <CartProvider>
               <ProfileProvider>
                 <ThemeProvider theme={theme}>
@@ -32,7 +32,7 @@ createRoot(document.getElementById("root")).render(
                 </ThemeProvider>
               </ProfileProvider>
             </CartProvider>
-          </OrderProvider>
+          </AdminProvider>
         </AuthProvider>
       </NotificationProvider>
     </BrowserRouter>

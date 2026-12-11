@@ -1,12 +1,16 @@
 import api from "./axios";
 
 export const fetchOverviewStats = (params) => {
-  return api.get(`/admin/overview`, { params });
+  return api.get(`/admin/overview`, params);
 };
 
 export const adminOrders = (specs = {}) => {
   const params = specs.params ?? specs;
   return api.get(`/admin/all-orders`, { params });
+};
+export const adminCustomers = (specs = {}) => {
+  const params = specs.params ?? specs;
+  return api.get(`/admin/customers`, { params });
 };
 export const adminUpdateOrderStatus = (orderId, status) => {
   return api.post(`/admin/${orderId}/status`, { status });

@@ -19,6 +19,7 @@ const userSchema = new Schema(
       enum: ["customer", "admin"],
       default: "customer",
     },
+    phone_number: String,
     password: String,
     firstname: String,
     lastname: String,

@@ -11,9 +11,11 @@ const {
   updateBulkAllOrderStatus,
   getOverviewStats,
 } = require("../controllers/Orders");
+const { customerStats } = require("../controllers/Customers");
 
 router.get("/all-orders", isLoggedIn, isAdmin, catchAsync(allOrders));
 router.get("/overview", isLoggedIn, isAdmin, catchAsync(getOverviewStats));
+router.get("/customers", isLoggedIn, isAdmin, catchAsync(customerStats));
 
 router.post(
   "/bulk/all-status",

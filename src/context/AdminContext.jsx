@@ -1,15 +1,16 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import React from "react";
-import { adminOrders } from "../api/orders";
+
+import { adminOrders } from "../api/admin";
 import { useNotification } from "./NotificationContext";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "./AuthContext";
 import { fetchOverviewStats } from "../api/admin";
 import { getDateRangeBounds } from "../components/admin/components/DateRangeDropDown";
 
-const OrderContext = createContext();
+const AdminContext = createContext();
 
-export function OrderProvider({ children }) {
+export function AdminProvider({ children }) {
   const { setMessage } = useNotification();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -23,8 +24,6 @@ export function OrderProvider({ children }) {
   const { currentUser } = useAuth();
 
   const [dateRange, setDateRange] = useState(() => getDateRangeBounds("30d"));
-
-  console.log("dus is mein currentuser", currentUser);
 
   const [orderNumbers, setOrderNumbers] = useState({});
 
@@ -84,10 +83,10 @@ export function OrderProvider({ children }) {
       }
     };
     fetchData();
-  }, [q, status, sort, page, PAGE_SIZE, currentUser]);
+  }, [q, status, sort, page, PAGE_SIZE, currentUser, dateRange]);
 
   return (
-    <OrderContext.Provider
+    <AdminContext.Provider
       value={{
         orders,
         setOrders,
@@ -102,10 +101,10 @@ export function OrderProvider({ children }) {
       }}
     >
       {children}
-    </OrderContext.Provider>
+    </AdminContext.Provider>
   );
 }
 
-export function useOrder() {
-  return useContext(OrderContext);
+export function useAdmin() {
+  return useContext(AdminContext);
 }

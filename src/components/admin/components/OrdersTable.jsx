@@ -22,7 +22,7 @@ import MoreVertIcon from "@mui/icons-material/MoreVert";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import { useNotification } from "../../../context/NotificationContext";
 import FulfillmentStatusDropdown from "./FulfillmentStatusDropdown";
-import { adminUpdateOrderStatus } from "../../../api/orders";
+import { adminUpdateOrderStatus } from "../../../api/admin";
 import OrderRowActionsMenu from "./OrderRowActionsMenu";
 
 const OrdersTable = ({
