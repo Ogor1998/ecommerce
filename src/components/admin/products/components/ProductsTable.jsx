@@ -6,12 +6,12 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Paper from "@mui/material/Paper";
 import { useEffect, useState } from "react";
-import { filterProducts } from "../../../api/products";
-import { useNotification } from "../../../context/NotificationContext";
+import { filterProducts } from "../../../../api/products";
+import { useNotification } from "../../../../context/NotificationContext";
 import { Box, Divider, Pagination } from "@mui/material";
 import { useSearchParams } from "react-router-dom";
 import { Avatar, Stack, Typography } from "@mui/material";
-import { changeTolocalCurrency } from "../../../utils/changeTolocalCurrency";
+import { changeTolocalCurrency } from "../../../../utils/changeTolocalCurrency";
 
 export default function ProductsTable({ status }) {
   const [products, setProducts] = useState([]);

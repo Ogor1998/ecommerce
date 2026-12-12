@@ -40,9 +40,9 @@ import {
   filterProducts,
   fetchCategories,
   deleteProduct,
-} from "../../api/products";
-import { useNotification } from "../../context/NotificationContext";
-import { formatPrice } from "../../utils/formatPrice";
+} from "../../../api/products";
+import { useNotification } from "../../../context/NotificationContext";
+import { formatPrice } from "../../../utils/formatPrice";
 import RestoreIcon from "@mui/icons-material/Restore";
 
 const PAGE_SIZE = 6;

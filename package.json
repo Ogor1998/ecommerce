@@ -16,6 +16,7 @@
     "@fontsource/roboto": "^5.3.0",
     "@mui/icons-material": "^9.5.0",
     "@mui/material": "^9.5.0",
+    "@mui/x-charts": "^9.19.0",
     "axios": "^1.21.1",
     "bcrypt": "^6.0.0",
     "cloudinary": "^2.9.0",

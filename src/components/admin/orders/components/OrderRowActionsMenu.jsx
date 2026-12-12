@@ -12,7 +12,7 @@ import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
 import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
-import { useNotification } from "../../../context/NotificationContext";
+import { useNotification } from "../../../../context/NotificationContext";
 
 export const OrderRowActionsMenu = ({ order, onViewOrder, onCancelOrder }) => {
   const [anchorEl, setAnchorEl] = useState(null);

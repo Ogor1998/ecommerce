@@ -8,10 +8,14 @@ import {
   TextField,
   CircularProgress,
 } from "@mui/material";
-import DragAndDrop from "../common/DragAndDrop";
+import DragAndDrop from "../../../common/DragAndDrop";
 import { Checkbox, FormControlLabel } from "@mui/material";
-import { fetchProduct, newProduct, updateProduct } from "../../api/products";
-import { useNotification } from "../../context/NotificationContext";
+import {
+  fetchProduct,
+  newProduct,
+  updateProduct,
+} from "../../../../api/products";
+import { useNotification } from "../../../../context/NotificationContext";
 import AddIcon from "@mui/icons-material/Add";
 import { useNavigate, useParams } from "react-router-dom";
 import { Link as RouterLink } from "react-router-dom";

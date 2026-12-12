@@ -5,6 +5,7 @@ const crypto = require("crypto");
 const AppError = require("../utils/AppError");
 const { markOrderPaid } = require("../webhooks/PayStack");
 const Product = require("../models/Product");
+const { buildContinuousSeries } = require("../utils/buildContinuousSeries");
 
 module.exports.checkout = async (req, res) => {
   const cart = await Cart.findOne({ user: req.user.userId }).populate(
@@ -230,6 +231,7 @@ module.exports.getOverviewStats = async (req, res) => {
 
     const [
       revenueAgg,
+      rawRevenueSeries,
       totalOrders,
       ordersShipped,
       ordersRefunded,
@@ -238,6 +240,7 @@ module.exports.getOverviewStats = async (req, res) => {
       totalCustomers,
       newCustomers,
       recentOrders,
+      suspendedCustomers,
     ] = await Promise.all([
       Order.aggregate([
         { $match: paidMatch },
@@ -247,6 +250,29 @@ module.exports.getOverviewStats = async (req, res) => {
             totalRevenue: { $sum: "$totalAmount" },
             avgOrderValue: { $avg: "$totalAmount" },
             paidOrdersCount: { $sum: 1 },
+          },
+        },
+      ]),
+      Order.aggregate([
+        { $match: paidMatch },
+        {
+          $group: {
+            _id: {
+              $dateToString: {
+                format: "%Y-%m-%d",
+                date: "$createdAt",
+                timezone: "Africa/Lagos",
+              },
+            },
+            revenue: { $sum: "$totalAmount" },
+          },
+        },
+        { $sort: { _id: 1 } },
+        {
+          $project: {
+            _id: 0,
+            date: "$_id",
+            revenue: 1,
           },
         },
       ]),
@@ -269,6 +295,8 @@ module.exports.getOverviewStats = async (req, res) => {
         .limit(5)
         .populate("user", "firstname lastname email")
         .lean(),
+
+      User.countDocuments({ isSuspended: true }),
     ]);
 
     const summary = revenueAgg[0] || {
@@ -276,7 +304,13 @@ module.exports.getOverviewStats = async (req, res) => {
       avgOrderValue: 0,
       paidOrdersCount: 0,
     };
+    const revenueSeries = buildContinuousSeries(
+      rawRevenueSeries,
+      startDate,
+      endDate,
+    );
 
+    const suspendedUsers = suspendedCustomers || 0;
     res.status(200).json({
       numbers: {
         orderTotal: summary.totalRevenue,
@@ -289,7 +323,9 @@ module.exports.getOverviewStats = async (req, res) => {
         lowStock,
         totalCustomers,
         newCustomers,
+        suspendedUsers,
       },
+      revenueSeries,
       recentOrders,
     });
   } catch (error) {
@@ -297,7 +333,6 @@ module.exports.getOverviewStats = async (req, res) => {
     res.status(500).json({ message: "Server error fetching overview stats" });
   }
 };
-
 module.exports.updateOrderStatus = async (req, res) => {
   const { status } = req.body;
   console.log("this is status", status);

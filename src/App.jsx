@@ -11,16 +11,16 @@ import Show from "./pages/Show";
 import NavBar from "./components/navigation/NavBar";
 import Profile from "./pages/Profile/Profile";
 import ProfileDrawer from "./components/common/ProfileDrawer";
-import AdminDrawer from "./components/admin/AdminDrawer";
+import AdminDrawer from "./components/admin/layout/AdminDrawer";
 import SavedAddresses from "./components/address/SavedAddresses";
-import AdminOverview from "./components/admin/AdminOverview";
-import AdminProducts from "./components/admin/AdminProducts";
-import ProductForm from "./components/admin/ProductForm";
+import AdminOverview from "./components/admin/overview/AdminOverview";
+import AdminProducts from "./components/admin/products/AdminProducts";
+import ProductForm from "./components/admin/products/components/ProductForm";
 import PaymentSuccess from "./components/checkout/PaymentSuccess";
 import OrderHistory from "./components/order/OrderHistory";
 import SecuritySettings from "./components/security/SecuritySettings";
-import AdminOrders from "./components/admin/AdminOrders";
-import AdminCustomers from "./components/admin/AdminCustomers";
+import AdminOrders from "./components/admin/orders/AdminOrders";
+import AdminCustomers from "./components/admin/customers/AdminCustomers";
 
 function App() {
   return (

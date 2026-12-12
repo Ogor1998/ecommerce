@@ -52,7 +52,7 @@ module.exports.login = async (req, res) => {
     });
   }
 
-  if (!user.active) {
+  if (user.isSuspended) {
     return res.status(403).json({
       message: "This account has been deactivated",
       isLoggedIn: false,
@@ -126,7 +126,7 @@ module.exports.deleteAccount = async (req, res) => {
   }
 
   // await User.findByIdAndDelete(req.user.userId);
-  user.active = false;
+  user.isSuspended = true;
   await user.save();
   console.log(user);
   res.json({

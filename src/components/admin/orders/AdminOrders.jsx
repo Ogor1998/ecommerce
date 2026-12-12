@@ -17,20 +17,20 @@ import {
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import DownloadIcon from "@mui/icons-material/Download";
-import HeadingCards from "./components/HeadingCards";
+import HeadingCards from "../overview/components/HeadingCards";
 
 import { useSearchParams } from "react-router-dom";
 import {
   adminUpdateBulkAllOrderStatus,
   adminUpdateBulkOrderStatus,
-} from "../../api/admin";
-import { useNotification } from "../../context/NotificationContext";
-import { changeTolocalCurrency } from "../../utils/changeTolocalCurrency";
+} from "../../../api/admin";
+import { useNotification } from "../../../context/NotificationContext";
+import { changeTolocalCurrency } from "../../../utils/changeTolocalCurrency";
 import OrdersTable from "./components/OrdersTable";
 import LocalShippingIcon from "@mui/icons-material/LocalShipping";
 import BulkFulfillmentDropdown from "./components/BulkFulfillmentDropdown";
 import OrdersDrawer from "./components/OrdersDrawer";
-import { useAdmin } from "../../context/AdminContext";
+import { useAdmin } from "../../../context/AdminContext";
 
 const statusTabs = [
   { value: "all", label: "All" },
@@ -52,8 +52,16 @@ const PAGE_SIZE = 10;
 
 const AdminOrders = () => {
   const [open, setOpen] = useState(false);
-  const { orders, setOrders, orderNumbers, setSearchInput, searchInput } =
-    useAdmin();
+  const {
+    orders,
+    setOrders,
+    orderNumbers,
+    setSearchInput,
+    searchInput,
+    status,
+    q,
+    updateParams,
+  } = useAdmin();
   const [seletedOrder, setSelectedOrder] = useState({});
   // const [orders, setOrders] = useState([]);
   // const [orderNumbers, setOrderNumbers] = useState({});
@@ -65,11 +73,11 @@ const AdminOrders = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { setMessage } = useNotification();
   // URL-synced filters & pagination
-  const status = searchParams.get("status") || "all";
+  // const status = searchParams.get("status") || "all";
   //  const category = searchParams.get("category") || "";
   const sort = searchParams.get("sort") || "-createdAt";
   const page = Number(searchParams.get("page")) || 1;
-  const q = searchParams.get("q") || "";
+  // const q = searchParams.get("q") || "";
   // const [searchInput, setSearchInput] = useState(q);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(false);

@@ -18,16 +18,16 @@ import {
 import IosShareIcon from "@mui/icons-material/IosShare";
 import { TbCurrencyNaira } from "react-icons/tb";
 import PersonAddAltIcon from "@mui/icons-material/PersonAddAlt";
-import { changeTolocalCurrency } from "../../utils/changeTolocalCurrency";
-import BreakDownCards from "../reuseable/BreakDownCards";
+import { changeTolocalCurrency } from "../../../utils/changeTolocalCurrency";
+import BreakDownCards from "../../reuseable/BreakDownCards";
 import RepeatIcon from "@mui/icons-material/Repeat";
 import PeopleIcon from "@mui/icons-material/People";
 import { useSearchParams } from "react-router-dom";
-import { sortOptions, statusTabs } from "../../utils/sortItems";
+import { sortOptions, statusTabs } from "../../../utils/sortItems";
 import SearchIcon from "@mui/icons-material/Search";
 import CustomersTable from "./components/CustomersTable";
-import { adminCustomers } from "../../api/admin";
-import { useNotification } from "../../context/NotificationContext";
+import { adminCustomers } from "../../../api/admin";
+import { useNotification } from "../../../context/NotificationContext";
 import CustomersDrawer from "./components/CustomersDrawer";
 
 const PAGE_SIZE = 6;

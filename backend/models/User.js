@@ -25,9 +25,9 @@ const userSchema = new Schema(
     lastname: String,
     image: String,
     description: String,
-    active: {
+    isSuspended: {
       type: Boolean,
-      default: true,
+      default: false,
     },
     shippingAddress: [Address],
   },

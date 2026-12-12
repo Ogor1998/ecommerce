@@ -11,9 +11,9 @@ import { Box, Divider, IconButton, Pagination } from "@mui/material";
 import { Avatar, Stack, Typography } from "@mui/material";
 
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import OrderRowActionsMenu from "./OrderRowActionsMenu";
-import { formatTime } from "../../../utils/formatTime";
-import { changeTolocalCurrency } from "../../../utils/changeTolocalCurrency";
+import OrderRowActionsMenu from "../../orders/components/OrderRowActionsMenu";
+import { formatTime } from "../../../../utils/formatTime";
+import { changeTolocalCurrency } from "../../../../utils/changeTolocalCurrency";
 
 export default function CustomersTable({
   status,

@@ -6,7 +6,7 @@ import { useNotification } from "./NotificationContext";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "./AuthContext";
 import { fetchOverviewStats } from "../api/admin";
-import { getDateRangeBounds } from "../components/admin/components/DateRangeDropDown";
+import { getDateRangeBounds } from "../components/admin/shared/DateRangeDropDown";
 
 const AdminContext = createContext();
 
@@ -23,6 +23,7 @@ export function AdminProvider({ children }) {
   const [totalPages, setTotalPages] = useState(1);
   const { currentUser } = useAuth();
 
+  const [data, setData] = useState([]);
   const [dateRange, setDateRange] = useState(() => getDateRangeBounds("30d"));
 
   const [orderNumbers, setOrderNumbers] = useState({});
@@ -74,6 +75,7 @@ export function AdminProvider({ children }) {
         setOrders(allOrders.data.orders);
         setOrderNumbers(overview.data.numbers);
         setTotalPages(allOrders.data.totalPages);
+        setData(overview.data.revenueSeries);
       } catch (err) {
         setMessage({
           text: "Failed to load admin orders",
@@ -98,6 +100,10 @@ export function AdminProvider({ children }) {
         orderNumbers,
         dateRange,
         setDateRange,
+        data,
+        status,
+        q,
+        updateParams,
       }}
     >
       {children}
