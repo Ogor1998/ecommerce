@@ -21,6 +21,7 @@ import OrderHistory from "./components/order/OrderHistory";
 import SecuritySettings from "./components/security/SecuritySettings";
 import AdminOrders from "./components/admin/orders/AdminOrders";
 import AdminCustomers from "./components/admin/customers/AdminCustomers";
+import SavedProducts from "./components/saved/SavedProducts";
 
 function App() {
   return (
@@ -37,6 +38,7 @@ function App() {
           <Route index element={<Profile />} />
           <Route path="orders" element={<OrderHistory />} />
           <Route path="addresses" element={<SavedAddresses />} />
+          <Route path="saved" element={<SavedProducts />} />
           <Route path="security" element={<SecuritySettings />} />
         </Route>
         <Route path="/admin" element={<AdminDrawer />}>

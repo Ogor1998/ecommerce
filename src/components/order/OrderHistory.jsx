@@ -12,7 +12,7 @@ import {
   tableSortLabelClasses,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { userOrders } from "../../api/orders";
 import NoOrder from "./NoOrder";
 import OrdersDetailsComponent from "./OrdersDetailsComponent";
@@ -31,6 +31,7 @@ const OrderHistory = () => {
   const PAGE_SIZE = 5;
   const page = Number(searchParams.get("page")) || 1;
   const [totalPages, setTotalPages] = useState(1);
+  const navigate = useNavigate();
 
   const statusTabs = [
     { value: "all", label: "All Orders" },
@@ -40,6 +41,11 @@ const OrderHistory = () => {
     { value: "delivered", label: "Delivered" },
     { value: "cancelled", label: "Cancelled" },
   ];
+
+  const clearField = () => {
+    setSearchParams({});
+    // navigate("/profile/orders");
+  };
 
   const updateParams = (changes, resetPage = true) => {
     const next = new URLSearchParams(searchParams);
@@ -180,7 +186,7 @@ const OrderHistory = () => {
             updateParams={updateParams}
           />
         ) : (
-          <NoOrder />
+          <NoOrder clearField={clearField} />
         )}
         {/* Part 2: Top Right */}
       </Box>

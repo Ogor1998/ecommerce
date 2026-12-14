@@ -25,6 +25,8 @@ export function AdminProvider({ children }) {
 
   const [data, setData] = useState([]);
   const [dateRange, setDateRange] = useState(() => getDateRangeBounds("30d"));
+  const [lowStockProducts, setLowStockProducts] = useState([]);
+  const [recentOrders, setRecentOrders] = useState([]);
 
   const [orderNumbers, setOrderNumbers] = useState({});
 
@@ -71,11 +73,13 @@ export function AdminProvider({ children }) {
             },
           }),
         ]);
-        console.log(allOrders.data);
+        console.log(overview.data);
         setOrders(allOrders.data.orders);
         setOrderNumbers(overview.data.numbers);
         setTotalPages(allOrders.data.totalPages);
         setData(overview.data.revenueSeries);
+        setLowStockProducts(overview.data.lowStockItems);
+        setRecentOrders(overview.data.recentOrders);
       } catch (err) {
         setMessage({
           text: "Failed to load admin orders",
@@ -104,6 +108,8 @@ export function AdminProvider({ children }) {
         status,
         q,
         updateParams,
+        lowStockProducts,
+        recentOrders,
       }}
     >
       {children}

@@ -1,19 +1,5 @@
-import React, { useState, useEffect } from "react";
-import {
-  Box,
-  Paper,
-  Typography,
-  Button,
-  Divider,
-  Tooltip,
-  Stack,
-  Avatar,
-  IconButton,
-} from "@mui/material";
-import Grid from "@mui/material/Grid";
-import AddIcon from "@mui/icons-material/Add";
-import ProductsTable from "../products/components/ProductsTable";
-import StockStatusSelect from "../products/components/StockStatusSelect";
+import React, { useState } from "react";
+import { Box, Paper, Typography, Button, Divider, Stack } from "@mui/material";
 import { Link as RouterLink } from "react-router-dom";
 import { useAdmin } from "../../../context/AdminContext";
 import { changeTolocalCurrency } from "../../../utils/changeTolocalCurrency";
@@ -22,70 +8,65 @@ import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import SellIcon from "@mui/icons-material/Sell";
 import PeopleIcon from "@mui/icons-material/People";
 import IosShareIcon from "@mui/icons-material/IosShare";
-import DateRangeDropdown from "../shared/DateRangeDropDown";
-import { fetchOverviewStats } from "../../../api/admin";
-import BreakDownCards from "../../reuseable/BreakDownCards";
-import RevenueBarChartCard from "./components/RevenueBarChartCard";
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
 import PaymentIcon from "@mui/icons-material/Payment";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import DoDisturbIcon from "@mui/icons-material/DoDisturb";
-import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
+import DateRangeDropdown from "../shared/DateRangeDropDown";
+import BreakDownCards from "../../reuseable/BreakDownCards";
+import RevenueBarChartCard from "./components/RevenueBarChartCard";
 import NeedsAttentionCard from "./components/NeedsAttentionCard";
+import LowStockItemsList from "./components/LowStockItemsList";
+import RecentOrdersTable from "./components/RecentOrdersTable";
+import AdminOverviewSkeleton from "./components/AdminOverviewSkeleton";
+import {
+  cardSx,
+  cardTitleSx,
+  cardLinkSx,
+  splitRowSx,
+} from "../../../utils/overviewStyles";
+
+const iconChip = (color, backgroundColor) => ({
+  color,
+  backgroundColor,
+  fontSize: 22,
+  borderRadius: "8px",
+  padding: "8px",
+});
 
 const AdminOverview = () => {
-  const [status, setStatus] = useState("all");
-  const { order, orderNumbers, dateRange, setDateRange } = useAdmin();
+  const { orderNumbers, dateRange, setDateRange, lowStockProducts } =
+    useAdmin();
   const [chartRange, setChartRange] = useState("30d");
+
+  // Swap for your real loading flag if useAdmin exposes one.
+  const isLoading = !orderNumbers || !lowStockProducts;
+  if (isLoading) return <AdminOverviewSkeleton />;
 
   const topItems = [
     {
-      title: "Total Revenue",
-      value: changeTolocalCurrency(orderNumbers?.orderTotal),
+      title: "Revenue",
+      value: changeTolocalCurrency(orderNumbers.orderTotal),
       icon: TbCurrencyNaira,
-      style: {
-        color: "#16A34A",
-        backgroundColor: "#DCFCE7",
-        fontSize: 22,
-        borderRadius: "8px",
-        padding: "8px",
-      },
+      style: iconChip("#16A34A", "#DCFCE7"),
     },
     {
       title: "Orders",
-      value: orderNumbers?.ordersToFulfill,
+      value: orderNumbers.totalOrders, // was ordersToFulfill: that is the fulfil count, not total orders
       icon: ShoppingCartIcon,
-      style: {
-        color: "#1D4ED8",
-        backgroundColor: "#DBEAFE",
-        fontSize: 22,
-        borderRadius: "8px",
-        padding: "8px",
-      },
+      style: iconChip("#1D4ED8", "#DBEAFE"),
     },
     {
-      title: "Customers", // Verify if this should use a customer count instead of lowStock
-      value: orderNumbers?.totalCustomers,
+      title: "Customers",
+      value: orderNumbers.totalCustomers,
       icon: PeopleIcon,
-      style: {
-        color: "#B45309",
-        backgroundColor: "#FEF3C7",
-        fontSize: 22,
-        borderRadius: "8px",
-        padding: "8px",
-      },
+      style: iconChip("#B45309", "#FEF3C7"),
     },
     {
-      title: "Avg. Order Value",
-      value: changeTolocalCurrency(1234),
+      title: "Avg. order value",
+      value: changeTolocalCurrency(orderNumbers.avgOrder), // was hardcoded 1234
       icon: SellIcon,
-      style: {
-        color: "#374151",
-        backgroundColor: "#F3F4F6",
-        fontSize: 22,
-        borderRadius: "8px",
-        padding: "8px",
-      },
+      style: iconChip("#374151", "#F3F4F6"),
     },
   ];
 
@@ -94,180 +75,158 @@ const AdminOverview = () => {
       sx={{
         display: "flex",
         flexDirection: "column",
-        minHeight: "100vh",
-        p: { xs: 2, md: 3 },
         gap: 3,
-        maxWidth: "1200px",
         width: "100%",
+        maxWidth: "1200px",
         mx: "auto",
-        boxSizing: "border-box",
+        containerType: "inline-size", // lets the rows below use @container
       }}
     >
-      {/* Page Header */}
+      {/* Page header */}
       <Stack
         direction={{ xs: "column", sm: "row" }}
-        sx={{
-          alignItems: { xs: "flex-start", sm: "center" },
-          gap: 2,
-        }}
+        sx={{ alignItems: { xs: "flex-start", sm: "center" }, gap: 1.5 }}
       >
-        <Box
-          sx={{ display: "flex", marginRight: "auto", flexDirection: "column" }}
-        >
+        <Box sx={{ display: "flex", flexDirection: "column", mr: "auto" }}>
           <Typography variant="h5" sx={{ fontWeight: 700, color: "#111827" }}>
-            Admin Overview
+            Overview
           </Typography>
           <Typography variant="body2" sx={{ color: "#6B7280" }}>
             Here’s what’s happening in your store.
           </Typography>
         </Box>
+
         <DateRangeDropdown
           value={dateRange.preset}
           onChange={(nextRange) => setDateRange(nextRange)}
         />
-        <Button variant="outlined" startIcon={<IosShareIcon />}>
+        <Button
+          variant="outlined"
+          startIcon={<IosShareIcon />}
+          sx={{ borderColor: "#D1D5DB", color: "#374151", fontWeight: 600 }}
+        >
           Export report
         </Button>
       </Stack>
 
-      {/* Top Box: 4 Stat Cards */}
+      {/* KPI strip */}
       <BreakDownCards topItems={topItems} />
 
-      {/* Bottom Box: Product Catalog Card */}
-      <Paper
-        elevation={0}
-        sx={{
-          flexGrow: 1,
-          borderRadius: "12px",
-          border: "1px solid #E5E7EB",
-          backgroundColor: "#FFFFFF",
-          overflow: "hidden",
-          gap: "24px",
-        }}
-      >
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 2,
-            padding: "20px 16px",
-          }}
+      {/* Row 2: revenue chart + needs attention (equal height) */}
+      <Box sx={splitRowSx("stretch")}>
+        {/* RevenueBarChartCard should use {...cardSx} and fill its grid cell */}
+        <RevenueBarChartCard
+          range={chartRange}
+          onRangeChange={(nextRange) => setChartRange(nextRange)}
+        />
+
+        <Paper
+          elevation={0}
+          sx={{ ...cardSx, display: "flex", flexDirection: "column", gap: 0.5 }}
         >
-          <RevenueBarChartCard
-            range={chartRange}
-            onRangeChange={(nextRange) => setChartRange(nextRange)}
+          <Typography sx={{ ...cardTitleSx, mb: 1 }}>
+            Needs attention
+          </Typography>
+
+          <NeedsAttentionCard
+            icon={<ShoppingBagIcon />}
+            value={orderNumbers.ordersToFulfill}
+            title="Orders to fulfill"
+            subtitle="Paid, awaiting shipment"
+            backgroundColor="#FEF3C7"
+            color="#B45309"
+            link="/admin/orders?status=paid"
           />
+          <Divider />
+          <NeedsAttentionCard
+            icon={<PaymentIcon />}
+            value={orderNumbers.failedPayments} // was ordersToFulfill (copy-paste)
+            title="Failed payments"
+            subtitle="Stuck Paystack checkouts"
+            backgroundColor="#FEE2E2"
+            color="#DC2626"
+            link="/admin/orders?status=pending"
+          />
+          <Divider />
+          <NeedsAttentionCard
+            icon={<WarningAmberIcon />}
+            value={orderNumbers.lowStock}
+            title="Low stock"
+            subtitle="5 units or fewer"
+            backgroundColor="#FEF3C7"
+            color="#B45309"
+            link="/admin/products?status=low_stock"
+          />
+          <Divider />
+          <NeedsAttentionCard
+            icon={<DoDisturbIcon />}
+            value={orderNumbers.suspendedUsers}
+            title="Suspended accounts"
+            subtitle="Restricted customers"
+            backgroundColor="#F3F4F6"
+            color="#374151"
+            link="/admin/customers?status=suspended"
+          />
+        </Paper>
+      </Box>
 
-          <Paper
-            sx={{
-              display: "flex",
-              flexDirection: "column",
-              gap: 1,
-              width: "360px",
-              height: "319px",
-              boxSizing: "border-box",
-              padding: "20px",
-            }}
-          >
-            <Typography sx={{ fontWeight: 700, color: "#111827" }}>
-              Needs Attention
-            </Typography>
-
-            <NeedsAttentionCard
-              icon={<ShoppingBagIcon />}
-              value={orderNumbers.ordersToFulfill}
-              title="Orders to fulfill"
-              subtitle=" Paid, awaiting shipment"
-              backgroundColor="#FEF3C7"
-              color="#B45309"
-              link={`/admin/orders?status=paid`}
-            />
-            <Divider />
-
-            <NeedsAttentionCard
-              icon={<PaymentIcon />}
-              value={orderNumbers.ordersToFulfill}
-              title="Failed payments"
-              subtitle="Stuck Paystack checkouts"
-              backgroundColor="#FEE2E2"
-              color="#DC2626"
-              link={`/admin/orders?status=failed`}
-            />
-            <Divider />
-
-            <NeedsAttentionCard
-              icon={<WarningAmberIcon />}
-              value={orderNumbers.lowStock}
-              title="Low Stock"
-              subtitle="5 units or fewer"
-              backgroundColor="#FEF3C7"
-              color="#B45309"
-              link={`/admin/products?status=low_stock`}
-            />
-            <Divider />
-
-            <NeedsAttentionCard
-              icon={<DoDisturbIcon />}
-              value={orderNumbers.suspendedUsers}
-              title="Suspended Accounts"
-              subtitle="Restricted customers"
-              backgroundColor="#F3F4F6"
-              color="#374151"
-              link={``}
-            />
-          </Paper>
-        </Box>
-
-        <Box
+      {/* Row 3: recent orders + low stock (low stock hugs its content) */}
+      <Box sx={splitRowSx("start")}>
+        <Paper
+          elevation={0}
           sx={{
+            ...cardSx,
             display: "flex",
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 2,
-            padding: "20px 16px",
-            padding: "20px",
+            flexDirection: "column",
+            gap: 0.5,
+            minWidth: 0,
+            overflowX: "auto",
           }}
         >
-          <Paper
+          <Stack
+            direction="row"
+            sx={{ alignItems: "center", justifyContent: "space-between" }}
+          >
+            <Typography sx={cardTitleSx}>Recent orders</Typography>
+            <Typography
+              component={RouterLink}
+              to="/admin/orders"
+              sx={cardLinkSx}
+            >
+              View all orders
+            </Typography>
+          </Stack>
+          <RecentOrdersTable />
+        </Paper>
+
+        <Paper
+          elevation={0}
+          sx={{ ...cardSx, display: "flex", flexDirection: "column", gap: 0.5 }}
+        >
+          <Stack
+            direction="row"
             sx={{
-              display: "flex",
-              flexDirection: "row",
-              justifyItems: "flex-start",
-              gap: 1,
-              width: "760px",
-              height: "410px",
-              boxSizing: "border-box",
-              padding: "20px",
+              alignItems: "center",
+              justifyContent: "space-between",
+              mb: 1,
             }}
           >
-            <Typography sx={{ fontWeight: 700, color: "#111827" }}>
-              Recent Orders
+            <Typography sx={cardTitleSx}>Low stock</Typography>
+            <Typography
+              component={RouterLink}
+              to="/admin/products"
+              sx={cardLinkSx}
+            >
+              Manage inventory
             </Typography>
-          </Paper>
-
-          <Paper
-            sx={{
-              display: "flex",
-              flexDirection: "row",
-              gap: 1,
-              width: "360px",
-              height: "335px",
-              boxSizing: "border-box",
-              alignSelf: "flex-start",
-              padding: "20px",
-            }}
-          >
-            <Typography sx={{ fontWeight: 700, color: "#111827" }}>
-              Low Stock
-            </Typography>
-          </Paper>
-        </Box>
-
-        <Divider />
-      </Paper>
+          </Stack>
+          <Stack divider={<Divider flexItem />} spacing={1.5}>
+            {lowStockProducts.map((item) => (
+              <LowStockItemsList key={item._id} item={item} />
+            ))}
+          </Stack>
+        </Paper>
+      </Box>
     </Box>
   );
 };

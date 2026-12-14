@@ -177,7 +177,7 @@ const AdminCustomers = () => {
           sx={{ display: "flex", marginRight: "auto", flexDirection: "column" }}
         >
           <Typography variant="h5" sx={{ fontWeight: 700, color: "#111827" }}>
-            Admin Overview
+            Customers Overview
           </Typography>
           <Typography variant="body2" sx={{ color: "#6B7280" }}>
             Here’s what’s happening in your store.

@@ -19,6 +19,7 @@ import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
 import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import LogoutIcon from "@mui/icons-material/Logout";
+import BookmarkIcon from "@mui/icons-material/Bookmark";
 
 const drawerWidth = 240;
 
@@ -109,6 +110,11 @@ const menuItems = [
     label: "Addresses",
     path: "/profile/addresses",
     icon: <LocationOnOutlinedIcon />,
+  },
+  {
+    label: "Saved Products",
+    path: "/profile/saved",
+    icon: <BookmarkIcon />,
   },
   { label: "Security", path: "/profile/security", icon: <LockOutlinedIcon /> },
 ];

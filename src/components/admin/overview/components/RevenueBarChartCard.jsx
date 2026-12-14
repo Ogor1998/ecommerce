@@ -80,8 +80,8 @@ export const RevenueBarChartCard = ({ range = "30d", onRangeChange }) => {
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        width: { xs: "100%", lg: "760px" },
-        height: "302px",
+        width: "100%", // was { xs: "100%", lg: "760px" }
+        minHeight: "302px", // was height: "302px"
         boxSizing: "border-box",
         padding: "20px",
         backgroundColor: "#FFFFFF",

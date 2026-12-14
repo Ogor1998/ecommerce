@@ -237,10 +237,12 @@ module.exports.getOverviewStats = async (req, res) => {
       ordersRefunded,
       ordersToFulfill,
       lowStock,
+      lowStockItems,
       totalCustomers,
       newCustomers,
       recentOrders,
       suspendedCustomers,
+      failedPayments,
     ] = await Promise.all([
       Order.aggregate([
         { $match: paidMatch },
@@ -288,6 +290,10 @@ module.exports.getOverviewStats = async (req, res) => {
       }),
       // Current inventory snapshot (not date-filtered)
       Product.countDocuments({ stock: { $gt: 0, $lt: 10 } }),
+      Product.find({ stock: { $gt: 0, $lt: 10 } })
+        .sort({ _id: 1 })
+        .skip(5)
+        .limit(5),
       User.countDocuments({ role: "customer" }),
       User.countDocuments({ role: "customer", ...dateFilter }),
       Order.find(dateFilter)
@@ -297,6 +303,7 @@ module.exports.getOverviewStats = async (req, res) => {
         .lean(),
 
       User.countDocuments({ isSuspended: true }),
+      Order.countDocuments({ paymentStatus: "failed" }),
     ]);
 
     const summary = revenueAgg[0] || {
@@ -324,7 +331,9 @@ module.exports.getOverviewStats = async (req, res) => {
         totalCustomers,
         newCustomers,
         suspendedUsers,
+        failedPayments,
       },
+      lowStockItems,
       revenueSeries,
       recentOrders,
     });

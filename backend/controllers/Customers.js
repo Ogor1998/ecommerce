@@ -36,7 +36,7 @@ module.exports.customerStats = async (req, res) => {
     const filter = { role: "customer" };
 
     if (status === "suspneded") {
-      filter.active = false;
+      filter.isSuspended = true;
     }
 
     if (q && q.trim() !== "") {
