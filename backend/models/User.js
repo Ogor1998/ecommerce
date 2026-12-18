@@ -30,6 +30,12 @@ const userSchema = new Schema(
       default: false,
     },
     shippingAddress: [Address],
+    saved: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: "Product",
+      },
+    ],
   },
   { timestamps: true },
 );

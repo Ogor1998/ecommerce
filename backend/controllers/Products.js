@@ -1,190 +1,279 @@
-const Product = require('../models/Product')
-const { deleteFromCloudinary, uploadToCloudinary } = require('../cloudinary')
+const Product = require("../models/Product");
+const { deleteFromCloudinary, uploadToCloudinary } = require("../cloudinary");
 
-const { SORTS, escapeRegex } = require('../utils/productFilters')
-const { getCloudinaryPublicId } = require('../utils/getCloudinaryPublicId')
-
-
+const { SORTS, escapeRegex } = require("../utils/productFilters");
+const { getCloudinaryPublicId } = require("../utils/getCloudinaryPublicId");
+const User = require("../models/User");
 
 module.exports.allProducts = async (req, res) => {
-    const page = Math.max(Number(req.query.page) || 1, 1)
-    const limit = Math.min(Number(req.query.limit) || 6, 50)   // cap it
-    const skip = (page - 1) * limit
+  const page = Math.max(Number(req.query.page) || 1, 1);
+  const limit = Math.min(Number(req.query.limit) || 6, 50); // cap it
+  const skip = (page - 1) * limit;
 
-    const { q, category, minPrice, maxPrice } = req.query
-    const sort = SORTS[req.query.sort] || SORTS['-createdAt']
+  const { q, category, minPrice, maxPrice } = req.query;
+  const sort = SORTS[req.query.sort] || SORTS["-createdAt"];
 
+  const filter = { isActive: true };
+  if (q) filter.name = { $regex: escapeRegex(String(q)), $options: "i" };
+  if (category) filter.category = String(category);
+  if (minPrice || maxPrice) {
+    filter.price = {};
+    if (minPrice) filter.price.$gte = Number(minPrice);
+    if (maxPrice) filter.price.$lte = Number(maxPrice);
+  }
+  const [products, total] = await Promise.all([
+    Product.find(filter)
+      .sort({ ...sort, _id: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    Product.countDocuments(filter),
+  ]);
 
-    const filter = { isActive: true }
-    if (q) filter.name = { $regex: escapeRegex(String(q)), $options: 'i' }
-    if (category) filter.category = String(category)
-    if (minPrice || maxPrice) {
-        filter.price = {}
-        if (minPrice) filter.price.$gte = Number(minPrice)
-        if (maxPrice) filter.price.$lte = Number(maxPrice)
-    }
-    const [products, total] = await Promise.all([
-        Product.find(filter).sort({ ...sort, _id: -1 }).skip(skip).limit(limit).lean(),
-        Product.countDocuments(filter),
-    ])
+  if (!products) {
+    return res.status(404).json({ message: "Product not found" });
+  }
 
-    if (!products) {
-        return res.status(404).json({ message: 'Product not found' });
-    }
-
-    res.json({
-        products,
-        total,
-        totalPages: Math.ceil(total / limit),
-        pagination: { hasMore: skip + products.length < total },
-    })
-}
-
+  res.json({
+    products,
+    total,
+    totalPages: Math.ceil(total / limit),
+    pagination: { hasMore: skip + products.length < total },
+  });
+};
 
 module.exports.filterProducts = async (req, res) => {
-    const { q, category, page = 1, limit = 6, status } = req.query;
+  const { q, category, page = 1, limit = 6, status } = req.query;
 
-    // const filter = {};
-    const filter = { isActive: true }
-    const sort = SORTS[req.query.sort] || SORTS['-createdAt']
-    // ... your existing q / category filters
+  // const filter = {};
+  const filter = { isActive: true };
+  const sort = SORTS[req.query.sort] || SORTS["-createdAt"];
+  // ... your existing q / category filters
 
-    if (q) filter.name = { $regex: escapeRegex(String(q)), $options: 'i' }
-    if (category) {
-        filter.category = String(category)
-    }
+  if (q) filter.name = { $regex: escapeRegex(String(q)), $options: "i" };
+  if (category) {
+    filter.category = String(category);
+  }
 
-    if (status === 'in_stock') {
-        filter.stock = { $gte: 10 };
-    } else if (status === 'low_stock') {
-        filter.stock = { $gt: 0, $lt: 10 };
-    } else if (status === 'out_of_stock') {
-        filter.stock = 0;
-    } else if (status === 'inactive_products') {
-        filter.isActive = false
-    }
+  if (status === "in_stock") {
+    filter.stock = { $gte: 10 };
+  } else if (status === "low_stock") {
+    filter.stock = { $gt: 0, $lt: 10 };
+  } else if (status === "out_of_stock") {
+    filter.stock = 0;
+  } else if (status === "inactive_products") {
+    filter.isActive = false;
+  }
 
-    const totalProducts = await Product.countDocuments(filter);
-    const totalPages = Math.ceil(totalProducts / Number(limit));
+  const totalProducts = await Product.countDocuments(filter);
+  const totalPages = Math.ceil(totalProducts / Number(limit));
 
-    const products = await Product.find(filter)
-        .sort({ ...sort, _id: -1 })
-        .skip((Number(page) - 1) * Number(limit))
-        .limit(Number(limit));
+  const products = await Product.find(filter)
+    .sort({ ...sort, _id: -1 })
+    .skip((Number(page) - 1) * Number(limit))
+    .limit(Number(limit));
 
-    if (!products) {
-        return res.status(404).json({ message: 'Product not found' });
-    }
+  if (!products) {
+    return res.status(404).json({ message: "Product not found" });
+  }
 
-    res.json({ products, totalPages, totalProducts });
-}
-
+  res.json({ products, totalPages, totalProducts });
+};
 
 module.exports.findProduct = async (req, res) => {
-    const { slug } = req.params;
-    const product = await Product.findOne({ slug: slug }).populate('name slug price images stock isActive');
-    if (!product) {
-        return res.status(404).json({
-            message: 'Product not found'
-        })
-    }
+  const { slug } = req.params;
+  const product = await Product.findOne({ slug: slug }).populate(
+    "name slug price images stock isActive",
+  );
+  if (!product) {
+    return res.status(404).json({
+      message: "Product not found",
+    });
+  }
 
-    res.json(product)
-}
+  res.json(product);
+};
 
 module.exports.allCategories = async (req, res) => {
-    const categories = await Product.distinct('category', { isActive: true })
-    // console.log('this is categories', categories)
-    res.json(categories.sort())
-}
-
+  const categories = await Product.distinct("category", { isActive: true });
+  // console.log('this is categories', categories)
+  res.json(categories.sort());
+};
 
 module.exports.createProduct = async (req, res) => {
-    const { name, slug, category, price, description, stock, isActive } = req.body;
+  const { name, slug, category, price, description, stock, isActive } =
+    req.body;
 
-    console.log('BODY:', req.body, 'FILES:', req.files)
-    const product = new Product({
-        name: name.trim(),
-        slug: slug.trim(),
-        category: category.trim(),
-        price,
-        description: description.trim(),
-        stock,
-        isActive
-    })
+  console.log("BODY:", req.body, "FILES:", req.files);
+  const product = new Product({
+    name: name.trim(),
+    slug: slug.trim(),
+    category: category.trim(),
+    price,
+    description: description.trim(),
+    stock,
+    isActive,
+  });
 
-    if (req.files && req.files.length > 0) {
+  if (req.files && req.files.length > 0) {
+    const imageUrls = await Promise.all(
+      req.files.map(async (file) => {
+        const result = await uploadToCloudinary(file.buffer);
+        return result.secure_url;
+      }),
+    );
 
-        const imageUrls = await Promise.all(
-            req.files.map(async (file) => {
-                const result = await uploadToCloudinary(file.buffer);
-                return result.secure_url;
-            })
-        );
-
-        product.images = imageUrls;
-    }
-    await product.save();
-    console.log('this is the new product', product)
-    res.json({
-        messsage: 'Product added successfully',
-        product
-    })
-}
+    product.images = imageUrls;
+  }
+  await product.save();
+  console.log("this is the new product", product);
+  res.json({
+    messsage: "Product added successfully",
+    product,
+  });
+};
 
 module.exports.updateProduct = async (req, res) => {
-    const { slug } = req.params;
-    const { name, slug: newSlug, category, price, description, stock, isActive } = req.body;
+  const { slug } = req.params;
+  const {
+    name,
+    slug: newSlug,
+    category,
+    price,
+    description,
+    stock,
+    isActive,
+  } = req.body;
 
-    const product = await Product.findOne({ slug });
-    if (!product) {
-        return res.status(404).json({ message: 'Product not found' });
-    }
+  const product = await Product.findOne({ slug });
+  if (!product) {
+    return res.status(404).json({ message: "Product not found" });
+  }
 
-    const rawExisting = req.body.existingImages;
-    const keptImages = Array.isArray(rawExisting)
-        ? rawExisting
-        : rawExisting
-            ? [rawExisting]
-            : [];
+  const rawExisting = req.body.existingImages;
+  const keptImages = Array.isArray(rawExisting)
+    ? rawExisting
+    : rawExisting
+      ? [rawExisting]
+      : [];
 
-    // 1. Delete removed images from Cloudinary
-    const removedImages = product.images.filter((url) => !keptImages.includes(url));
-    await Promise.all(removedImages.map((url) => deleteFromCloudinary(url)));
+  // 1. Delete removed images from Cloudinary
+  const removedImages = product.images.filter(
+    (url) => !keptImages.includes(url),
+  );
+  await Promise.all(removedImages.map((url) => deleteFromCloudinary(url)));
 
-    // 2. Upload newly added memory-buffer files to Cloudinary
-    const uploadedResults = await Promise.all(
-        (req.files || []).map((file) => uploadToCloudinary(file.buffer, file.mimetype))
-    );
-    const newImageUrls = uploadedResults.map((result) => result.secure_url);
+  // 2. Upload newly added memory-buffer files to Cloudinary
+  const uploadedResults = await Promise.all(
+    (req.files || []).map((file) =>
+      uploadToCloudinary(file.buffer, file.mimetype),
+    ),
+  );
+  const newImageUrls = uploadedResults.map((result) => result.secure_url);
 
-    // 3. Update fields & save once
-    if (name !== undefined) product.name = name;
-    if (newSlug !== undefined) product.slug = newSlug;
-    if (category !== undefined) product.category = category;
-    if (price !== undefined) product.price = Number(price);
-    if (description !== undefined) product.description = description;
-    if (stock !== undefined) product.stock = Number(stock);
-    if (isActive !== undefined) product.isActive = isActive === 'true' || isActive === true;
+  // 3. Update fields & save once
+  if (name !== undefined) product.name = name;
+  if (newSlug !== undefined) product.slug = newSlug;
+  if (category !== undefined) product.category = category;
+  if (price !== undefined) product.price = Number(price);
+  if (description !== undefined) product.description = description;
+  if (stock !== undefined) product.stock = Number(stock);
+  if (isActive !== undefined)
+    product.isActive = isActive === "true" || isActive === true;
 
-    product.images = [...keptImages, ...newImageUrls];
+  product.images = [...keptImages, ...newImageUrls];
 
-    await product.save();
+  await product.save();
 
-    res.json({
-        message: 'Product updated successfully',
-        product,
-    });
+  res.json({
+    message: "Product updated successfully",
+    product,
+  });
 };
 
 module.exports.softDeleteProduct = async (req, res) => {
-    const { id } = req.params;
-    const product = await Product.findById(id);
-    product.isActive = !product.isActive
-    await product.save()
-    console.log(product)
-    res.json({
-        message: 'Product temporary deleted',
-        product
-    })
-}
+  const { id } = req.params;
+  const product = await Product.findById(id);
+  product.isActive = !product.isActive;
+  await product.save();
+  console.log(product);
+  res.json({
+    message: "Product temporary deleted",
+    product,
+  });
+};
+
+module.exports.saveProduct = async (req, res) => {
+  const { productId } = req.params;
+  const user = await User.findById(req.user.userId);
+  if (!user) {
+    return res.status(404).json({
+      message: "User not found",
+    });
+  }
+  const product = await Product.findById(productId);
+  if (!product) {
+    return res.status(404).json({
+      message: "Product not found",
+    });
+  }
+
+  const isSavedAlready = user.saved.some(
+    (s) => s._id.toString() === productId.toString(),
+  );
+
+  if (isSavedAlready) {
+    return res.status(409).json({
+      message: "Item already saved",
+    });
+  }
+
+  user.saved.push(product);
+
+  await user.save();
+  console.log(user);
+
+  res.json({
+    message: "You saved this product",
+  });
+};
+
+module.exports.getSavedProducts = async (req, res) => {
+  const user = await User.findById(req.user.userId).populate("saved");
+  if (!user) {
+    return res.status(404).json({
+      message: "User not found",
+    });
+  }
+  const savedProducts = user.saved;
+
+  res.json({
+    savedProducts,
+    message: "Here are your saved products",
+  });
+};
+
+module.exports.deleteSavedProducts = async (req, res) => {
+  const { productId } = req.params;
+  const [updateUser, product] = await Promise.all([
+    User.findByIdAndUpdate(
+      req.user.userId,
+      { $pull: { saved: productId } },
+      { returnDocument: "after" },
+    ),
+    Product.findById(productId).select("name").lean(),
+  ]);
+  if (!updateUser) {
+    return res.status(404).json({
+      message: "User not found",
+    });
+  }
+
+  const itemName = product?.name || "item";
+  // console.log("this is updated user", updateUser);
+  console.log("you removed save item");
+  res.status(200).json({
+    message: `Deleted ${itemName} from saved items`,
+    saveditems: updateUser.saved,
+  });
+};
