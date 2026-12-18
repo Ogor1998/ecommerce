@@ -22,6 +22,7 @@ import SecuritySettings from "./components/security/SecuritySettings";
 import AdminOrders from "./components/admin/orders/AdminOrders";
 import AdminCustomers from "./components/admin/customers/AdminCustomers";
 import SavedProducts from "./components/saved/SavedProducts";
+import NotFound from "./components/error/NotFound";
 
 function App() {
   return (
@@ -29,8 +30,8 @@ function App() {
       <AlertBox />
       <NavBar />
       <Routes>
-        <Route path="/products" element={<Home />} />
-        <Route path="/products/shop" element={<Shop />} />
+        <Route path="/" element={<Home />} />
+        <Route path="/shop" element={<Shop />} />
         <Route path="/products/:slug" element={<Show />} />
         <Route path="/orders/success" element={<PaymentSuccess />} />
         <Route path="/admin" element={<Show />} />
@@ -55,8 +56,7 @@ function App() {
         <Route
           path="*"
           element={
-            <Navigate
-              to="/error"
+            <NotFound
               state={{ statusCode: 404, message: "Page not found" }}
               replace
             />

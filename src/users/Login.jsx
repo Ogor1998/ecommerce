@@ -89,7 +89,7 @@ export default function Login() {
       if (res.data?.isLoggedIn || res.data?.user) {
         setIsLoggedIn(true);
         setCurrentUser(res.data.user);
-        const from = location.state?.from?.pathname || "/products/shop";
+        const from = location.state?.from?.pathname || "/shop";
         setMessage({
           text: "Welcome back!",
           severity: "success",

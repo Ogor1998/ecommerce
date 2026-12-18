@@ -387,7 +387,7 @@ const PaymentSuccess = () => {
             size="large"
             variant="outlined"
             component={RouterLink}
-            to={`/products/shop`}
+            to={`/shop`}
           >
             Continue Shopping
           </Button>

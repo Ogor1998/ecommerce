@@ -42,7 +42,7 @@ const NoSavedItems = () => {
         variant="contained"
         size="large"
         component={RouterLink}
-        to={`/products/shop`}
+        to={`/shop`}
       >
         Explore Products
       </Button>

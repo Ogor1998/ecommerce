@@ -41,6 +41,8 @@ import { formatPrice } from "../utils/formatPrice";
 import { saveProduct } from "../api/products";
 import { useNotification } from "../context/NotificationContext";
 import BookmarkBorderIcon from "@mui/icons-material/BookmarkBorder";
+import BookmarkIcon from "@mui/icons-material/Bookmark";
+import { useProfile } from "../context/ProfileContext";
 
 const PAGE_SIZE = 6;
 const MAX_PRICE = 500000; // in naira, adjust to your catalogue
@@ -69,6 +71,7 @@ export default function Shop({ setShowCart }) {
     addToCart,
   } = useCart();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+  const { profile } = useProfile();
 
   // The URL is the source of truth, so filters survive refresh and can be shared as links
   const [searchParams, setSearchParams] = useSearchParams();
@@ -335,95 +338,113 @@ export default function Shop({ setShowCart }) {
                     <Skeleton width="40%" />
                   </Grid>
                 ))
-              : products.map((p) => (
-                  <Grid key={p._id} size={{ xs: 6, md: 4 }}>
-                    <Card
-                      sx={{
-                        height: "100%",
-                        display: "flex",
-                        flexDirection: "column",
-                        position: "relative",
-                      }}
-                    >
-                      <Stack
-                        direction="row"
+              : products.map((p) => {
+                  const isSaved = profile?.saved?.some(
+                    (item) => item.toString() === p._id.toString(),
+                  );
+                  console.log("this is the saved", profile?.saved);
+                  return (
+                    <Grid key={p._id} size={{ xs: 6, md: 4 }}>
+                      <Card
                         sx={{
-                          position: "absolute",
-                          top: 8,
-                          //   left: 8,
-                          right: 8,
-                          zIndex: 2,
+                          height: "100%",
+                          display: "flex",
+                          flexDirection: "column",
+                          position: "relative",
                         }}
                       >
-                        <IconButton
-                          aria-label={`Add ${p.name}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleSave(p._id);
-                          }}
-                          size="small"
+                        <Stack
+                          direction="row"
                           sx={{
-                            bgcolor: "rgba(255, 255, 255, 0.9)",
-                            "&:hover": {
-                              bgcolor: "#FFFFFF",
-                              color: "error.main",
-                            },
+                            position: "absolute",
+                            top: 8,
+                            //   left: 8,
+                            right: 8,
+                            zIndex: 2,
                           }}
                         >
-                          <BookmarkBorderIcon fontSize="small" />
-                        </IconButton>
-                      </Stack>
-
-                      <CardActionArea
-                        component={RouterLink}
-                        to={`/products/${p.slug}`}
-                        sx={{ flexGrow: 1 }}
-                      >
-                        <CardMedia
-                          component="img"
-                          height="180"
-                          image={
-                            p.images?.[0] ||
-                            "https://placehold.co/400x300?text=No+image"
-                          }
-                          alt={p.name}
-                        />
-                        <CardContent>
-                          <Typography
-                            fontWeight={600}
+                          <IconButton
+                            aria-label={
+                              isSaved ? `Remove ${p.name}` : `Save ${p.name}`
+                            }
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSave(p._id);
+                            }}
+                            size="small"
                             sx={{
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              whiteSpace: "nowrap",
+                              bgcolor: "rgba(255, 255, 255, 0.92)",
+                              color: isSaved ? "#fca311" : "text.secondary",
+                              boxShadow: 1,
+                              transition: "all 0.2s ease-in-out",
+                              "&:hover": {
+                                bgcolor: "#FFFFFF",
+                                color: isSaved
+                                  ? "primary.dark"
+                                  : "primary.main",
+                                transform: "scale(1.08)",
+                              },
                             }}
                           >
-                            {p.name}
-                          </Typography>
-                          <Typography color="primary" fontWeight={700}>
-                            {formatPrice(p.price)}
-                          </Typography>
-                          {p.stock === 0 && (
-                            <Typography variant="caption" color="error">
-                              Out of stock
-                            </Typography>
-                          )}
-                        </CardContent>
-                      </CardActionArea>
-                      <CardActions>
-                        <Button
-                          size="small"
-                          variant="contained"
-                          fullWidth
-                          disabled={p.stock === 0}
-                          sx={{ backgroundColor: "#111827" }}
-                          onClick={() => addToCart(p._id)} // wire up in Phase 3
+                            {isSaved ? (
+                              <BookmarkIcon fontSize="small" />
+                            ) : (
+                              <BookmarkBorderIcon fontSize="small" />
+                            )}
+                          </IconButton>
+                        </Stack>
+
+                        <CardActionArea
+                          component={RouterLink}
+                          to={`/products/${p.slug}`}
+                          sx={{ flexGrow: 1 }}
                         >
-                          Add to cart
-                        </Button>
-                      </CardActions>
-                    </Card>
-                  </Grid>
-                ))}
+                          <CardMedia
+                            component="img"
+                            height="180"
+                            image={
+                              p.images?.[0] ||
+                              "https://placehold.co/400x300?text=No+image"
+                            }
+                            alt={p.name}
+                          />
+                          <CardContent>
+                            <Typography
+                              fontWeight={600}
+                              sx={{
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {p.name}
+                            </Typography>
+                            <Typography color="primary" fontWeight={700}>
+                              {formatPrice(p.price)}
+                            </Typography>
+                            {p.stock === 0 && (
+                              <Typography variant="caption" color="error">
+                                Out of stock
+                              </Typography>
+                            )}
+                          </CardContent>
+                        </CardActionArea>
+                        <CardActions>
+                          <Button
+                            size="small"
+                            variant="contained"
+                            fullWidth
+                            disabled={p.stock === 0}
+                            sx={{ backgroundColor: "#111827" }}
+                            onClick={() => addToCart(p._id)} // wire up in Phase 3
+                          >
+                            Add to cart
+                          </Button>
+                        </CardActions>
+                      </Card>
+                    </Grid>
+                  );
+                })}
           </Grid>
 
           {/* ── Empty state ── */}

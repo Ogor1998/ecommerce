@@ -40,22 +40,26 @@ const categories = [
   {
     name: "Fashion",
     slug: "fashion",
-    image: "https://placehold.co/400x300?text=Fashion",
+    image:
+      "https://images.unsplash.com/photo-1483985988355-763728e1935b?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
   },
   {
     name: "Electronics",
     slug: "electronics",
-    image: "https://placehold.co/400x300?text=Electronics",
+    image:
+      "https://images.unsplash.com/photo-1519389950473-47ba0277781c?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
   },
   {
     name: "Home",
     slug: "home",
-    image: "https://placehold.co/400x300?text=Home",
+    image:
+      "https://images.unsplash.com/photo-1570129477492-45c003edd2be?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
   },
   {
     name: "Beauty",
     slug: "beauty",
-    image: "https://placehold.co/400x300?text=Beauty",
+    image:
+      "https://images.unsplash.com/photo-1491466424936-e304919aada7?q=80&w=2069&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
   },
 ];
 
@@ -164,7 +168,7 @@ export default function Home() {
           <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
             <Button
               component={RouterLink}
-              to="/products/shop"
+              to="/shop"
               variant="contained"
               size="large"
               color="secondary"

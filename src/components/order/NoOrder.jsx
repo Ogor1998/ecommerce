@@ -43,7 +43,7 @@ const NoOrder = ({ clearField }) => {
         <Button
           variant="contained"
           component={RouterLink}
-          to={`/products/shop`}
+          to={`/shop`}
           size="large"
         >
           Start Shopping

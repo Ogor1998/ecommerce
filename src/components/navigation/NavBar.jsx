@@ -31,8 +31,8 @@ import { useProfile } from "../../context/ProfileContext";
 import Cart from "../cart/Cart";
 
 const navLinks = [
-  { label: "Home", path: "/products" },
-  { label: "Shop", path: "/products/shop" },
+  { label: "Home", path: "/" },
+  { label: "Shop", path: "/shop" },
 ];
 
 const Navbar = () => {
@@ -64,7 +64,7 @@ const Navbar = () => {
     e.preventDefault();
     const trimmed = searchQuery.trim();
     if (!trimmed) return;
-    navigate(`/products/shop?q=${encodeURIComponent(trimmed)}`);
+    navigate(`/shop?q=${encodeURIComponent(trimmed)}`);
     setMobileMenuOpen(false);
   };
 
@@ -115,7 +115,7 @@ const Navbar = () => {
             <Typography
               variant="h6"
               component={RouterLink}
-              to="/products"
+              to="/"
               sx={{
                 fontWeight: 800,
                 letterSpacing: "-0.03em",
