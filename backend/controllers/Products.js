@@ -10,12 +10,13 @@ module.exports.allProducts = async (req, res) => {
   const limit = Math.min(Number(req.query.limit) || 6, 50); // cap it
   const skip = (page - 1) * limit;
 
-  const { q, category, minPrice, maxPrice } = req.query;
+  const { q, category, minPrice, maxPrice, inStock } = req.query;
   const sort = SORTS[req.query.sort] || SORTS["-createdAt"];
 
   const filter = { isActive: true };
   if (q) filter.name = { $regex: escapeRegex(String(q)), $options: "i" };
   if (category) filter.category = String(category);
+  if (inStock) filter.stock = { $gt: 0 };
   if (minPrice || maxPrice) {
     filter.price = {};
     if (minPrice) filter.price.$gte = Number(minPrice);
@@ -81,17 +82,34 @@ module.exports.filterProducts = async (req, res) => {
 };
 
 module.exports.findProduct = async (req, res) => {
-  const { slug } = req.params;
-  const product = await Product.findOne({ slug: slug }).populate(
-    "name slug price images stock isActive",
-  );
-  if (!product) {
-    return res.status(404).json({
-      message: "Product not found",
-    });
-  }
+  try {
+    const { slug } = req.params;
 
-  res.json(product);
+    // 1. Fetch the main product first
+    const product = await Product.findOne({ slug, isActive: true })
+      .select("name slug price images stock isActive category")
+      .lean();
+
+    // 2. Return 404 immediately if it doesn't exist
+    if (!product) {
+      return res.status(404).json({ message: "Product not found" });
+    }
+
+    // 3. Fetch related products using the product's category, excluding the current product
+    const productsYouMayLike = await Product.find({
+      category: product.category,
+      _id: { $ne: product._id }, // Exclude current product
+      isActive: true, // Only show active products
+    })
+      .select("name slug price images stock")
+      .limit(5)
+      .lean();
+
+    res.json({ product, productsYouMayLike });
+  } catch (error) {
+    console.error("Error in findProduct:", error);
+    res.status(500).json({ message: "Server error" });
+  }
 };
 
 module.exports.allCategories = async (req, res) => {

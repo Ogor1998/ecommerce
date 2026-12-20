@@ -4,7 +4,7 @@ import { Link, Routes, Route } from "react-router-dom";
 import Login from "./users/Login";
 import Register from "./users/Register";
 import Home from "./pages/Home";
-import Shop from "./pages/Shop";
+import Shop from "./pages/shop/Shop";
 import { Navigate } from "react-router-dom";
 import AlertBox from "./components/common/AlertBox";
 import Show from "./pages/Show";

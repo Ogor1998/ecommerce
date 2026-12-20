@@ -1,23 +1,19 @@
 import { useEffect, useState } from "react";
+import React from "react";
 import { Link as RouterLink, useSearchParams } from "react-router-dom";
 import {
   Box,
   Container,
   Typography,
   Grid,
-  Card,
-  CardActionArea,
-  CardMedia,
-  CardContent,
-  CardActions,
   Button,
   Skeleton,
-  TextField,
-  InputAdornment,
   Select,
   MenuItem,
   FormControl,
-  InputLabel,
+  FormControlLabel,
+  FormGroup,
+  Checkbox,
   Chip,
   Stack,
   Pagination,
@@ -27,22 +23,26 @@ import {
   useMediaQuery,
   useTheme,
   Badge,
+  Tab,
+  Tabs,
+  Paper,
+  Divider,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import CloseIcon from "@mui/icons-material/Close";
-import { fetchProducts, fetchCategories } from "../api/products";
-import Cart from "../components/cart/Cart";
+import { fetchProducts, fetchCategories } from "../../api/products";
+import Cart from "../../components/cart/Cart";
 import Fab from "@mui/material/Fab";
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
-import { addCart } from "../api/carts";
-import { useCart } from "../context/CartContext";
-import { formatPrice } from "../utils/formatPrice";
-import { saveProduct } from "../api/products";
-import { useNotification } from "../context/NotificationContext";
-import BookmarkBorderIcon from "@mui/icons-material/BookmarkBorder";
-import BookmarkIcon from "@mui/icons-material/Bookmark";
-import { useProfile } from "../context/ProfileContext";
+import { addCart } from "../../api/carts";
+import { useCart } from "../../context/CartContext";
+import { formatPrice } from "../../utils/formatPrice";
+import { saveProduct } from "../../api/products";
+import { useNotification } from "../../context/NotificationContext";
+
+import { useProfile } from "../../context/ProfileContext";
+import ProductsCards from "./components/ProductsCards";
 
 const PAGE_SIZE = 6;
 const MAX_PRICE = 500000; // in naira, adjust to your catalogue
@@ -81,6 +81,8 @@ export default function Shop({ setShowCart }) {
   const q = searchParams.get("q") || "";
   const minPrice = Number(searchParams.get("minPrice")) || 0;
   const maxPrice = Number(searchParams.get("maxPrice")) || MAX_PRICE;
+  const isInStock = searchParams.get("inStock") === "true";
+  const isOnSale = searchParams.get("onSale") === "true";
 
   const [products, setProducts] = useState([]);
   const [totalPages, setTotalPages] = useState(1);
@@ -103,6 +105,8 @@ export default function Shop({ setShowCart }) {
     fetchCat();
   }, []);
 
+  console.log(categories);
+
   // Update one or more URL params; reset to page 1 when a filter changes
   const updateParams = (changes, resetPage = true) => {
     const next = new URLSearchParams(searchParams);
@@ -123,27 +127,12 @@ export default function Shop({ setShowCart }) {
     return () => clearTimeout(t);
   }, [searchInput]);
 
-  const handleSave = async (id) => {
-    try {
-      const res = await saveProduct(id);
-      setMessage({
-        text: res?.data?.message,
-        severity: "success",
-      });
-    } catch (err) {
-      setMessage({
-        text: err?.response?.data?.message,
-        severity: "error",
-      });
-    }
-  };
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       setLoading(true);
       setError("");
       try {
-        // GET /products?q=&category=&sort=&page=&limit=&minPrice=&maxPrice=   (build this in Phase 2)
         const res = await fetchProducts({
           params: {
             q: q || undefined,
@@ -153,6 +142,8 @@ export default function Shop({ setShowCart }) {
             limit: PAGE_SIZE,
             minPrice: minPrice ? minPrice * 100 : undefined, // naira to kobo
             // maxPrice: maxPrice < MAX_PRICE ? maxPrice * 100 : undefined,
+            inStock: isInStock || undefined, // sends true when checked, omitted when false
+            onSale: isOnSale || undefined,
           },
         });
         if (cancelled) return;
@@ -169,7 +160,7 @@ export default function Shop({ setShowCart }) {
     return () => {
       cancelled = true;
     }; // ignore stale responses when filters change quickly
-  }, [q, category, sort, page, minPrice, maxPrice]);
+  }, [q, category, sort, page, minPrice, maxPrice, isInStock, isOnSale]);
 
   const clearAll = () => {
     setSearchInput("");
@@ -179,9 +170,27 @@ export default function Shop({ setShowCart }) {
 
   const hasFilters = q || category || minPrice || maxPrice < MAX_PRICE;
 
+  const handleToggle = (paramName) => (event) => {
+    updateParams({ [paramName]: event.target.checked ? "true" : null });
+  };
+
+  const handleSave = async (id) => {
+    try {
+      const res = await saveProduct(id);
+      setMessage({
+        text: res?.data?.message,
+        severity: "success",
+      });
+    } catch (err) {
+      setMessage({
+        text: err?.response?.data?.message,
+        severity: "error",
+      });
+    }
+  };
   // ── Filters panel (used in the sidebar on desktop and in a drawer on mobile) ──
   const filters = (
-    <Box sx={{ width: { xs: 280, md: "100%" }, p: { xs: 2, md: 0 } }}>
+    <Paper sx={{ padding: "20px" }}>
       <Stack
         direction="row"
         justifyContent="space-between"
@@ -200,8 +209,64 @@ export default function Shop({ setShowCart }) {
           </IconButton>
         )}
       </Stack>
+      <FormControl component="fieldset" variant="standard" sx={{ mb: 2 }}>
+        <FormGroup>
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={isInStock}
+                onChange={handleToggle("inStock")}
+                name="inStock"
+                sx={{
+                  color: "#374151", // Unchecked border color
+                  "&.Mui-checked": {
+                    color: "#374151", // Checked fill color
+                  },
+                  "& .MuiSvgIcon-root": {
+                    fontSize: 18, // Sets both height and width to 18px
+                  },
+                }}
+              />
+            }
+            sx={{
+              "& .MuiFormControlLabel-label": {
+                fontSize: "0.875rem",
+                color: "#374151",
+              },
+            }}
+            label="In Stock"
+          />
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={isOnSale}
+                onChange={handleToggle("onSale")}
+                name="onSale"
+                sx={{
+                  color: "#374151", // Unchecked border color
+                  "&.Mui-checked": {
+                    color: "#374151", // Checked fill color
+                  },
+                  "& .MuiSvgIcon-root": {
+                    fontSize: 18, // Sets both height and width to 18px
+                  },
+                }}
+              />
+            }
+            sx={{
+              "& .MuiFormControlLabel-label": {
+                fontSize: "0.875rem",
+                color: "#374151",
+              },
+            }}
+            label="On Sale"
+          />
+        </FormGroup>
+      </FormControl>
 
-      <Typography fontWeight={600} sx={{ mb: 1 }}>
+      <Divider />
+
+      <Typography fontWeight={600} sx={{ mb: 1, mt: 1 }}>
         Category
       </Typography>
       <Stack spacing={1} alignItems="flex-start" sx={{ mb: 3 }}>
@@ -248,18 +313,70 @@ export default function Shop({ setShowCart }) {
           Clear all filters
         </Button>
       )}
-    </Box>
+    </Paper>
   );
 
   return (
-    <Container maxWidth="lg" sx={{ py: 4 }}>
-      <Typography variant="h4" fontWeight={700} gutterBottom>
-        Shop
-      </Typography>
+    <Container maxWidth="lg" sx={{ py: 4, gap: "24px" }}>
+      <Stack sx={{ gap: 1, mb: 1 }}>
+        <Typography
+          variant="h4"
+          sx={{ fontSize: "28px", fontWeight: "700" }}
+          gutterBottom
+        >
+          Shop all products
+        </Typography>
+        <Typography variant="h4" sx={{ fontSize: "14px", color: "#6B7280" }}>
+          Everyday essentials, footwear and accessories, in stock and ready to
+          ship across Nigeria.
+        </Typography>
+      </Stack>
 
+      <Stack
+        spacing={1}
+        direction="row"
+        sx={{ mb: 3, justifyContent: "space-between" }}
+      >
+        <Tabs
+          value={category}
+          onChange={(_, newValue) => updateParams({ category: newValue })}
+          variant="scrollable"
+          scrollButtons="auto"
+        >
+          {categories.map((tab, index) => (
+            <Tab
+              key={index}
+              value={tab}
+              label={tab}
+              sx={{ textTransform: "none", fontWeight: 600 }}
+            />
+          ))}
+        </Tabs>
+        <FormControl size="small" sx={{ minWidth: 200 }}>
+          <Select
+            value={sort}
+            displayEmpty
+            onChange={(e) => updateParams({ sort: e.target.value })}
+            renderValue={(selected) => {
+              if (!selected) {
+                return <span style={{ color: "#666" }}>Sort by</span>;
+              }
+              return sortOptions.find((o) => o.value === selected)?.label;
+            }}
+          >
+            {sortOptions.map((o) => (
+              <MenuItem key={o.value} value={o.value}>
+                {o.label}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+      </Stack>
+
+      <Divider />
       {/* ── Toolbar: search, sort, mobile filter button ── */}
       <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mb: 3 }}>
-        <TextField
+        {/* <TextField
           placeholder="Search products"
           size="small"
           fullWidth
@@ -274,22 +391,8 @@ export default function Shop({ setShowCart }) {
               ),
             },
           }}
-        />
-        <FormControl size="small" sx={{ minWidth: 200 }}>
-          <InputLabel id="sort-label">Sort by</InputLabel>
-          <Select
-            labelId="sort-label"
-            label="Sort by"
-            value={sort}
-            onChange={(e) => updateParams({ sort: e.target.value })}
-          >
-            {sortOptions.map((o) => (
-              <MenuItem key={o.value} value={o.value}>
-                {o.label}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
+        /> */}
+
         {isMobile && (
           <Button
             variant="outlined"
@@ -345,103 +448,12 @@ export default function Shop({ setShowCart }) {
                   console.log("this is the saved", profile?.saved);
                   return (
                     <Grid key={p._id} size={{ xs: 6, md: 4 }}>
-                      <Card
-                        sx={{
-                          height: "100%",
-                          display: "flex",
-                          flexDirection: "column",
-                          position: "relative",
-                        }}
-                      >
-                        <Stack
-                          direction="row"
-                          sx={{
-                            position: "absolute",
-                            top: 8,
-                            //   left: 8,
-                            right: 8,
-                            zIndex: 2,
-                          }}
-                        >
-                          <IconButton
-                            aria-label={
-                              isSaved ? `Remove ${p.name}` : `Save ${p.name}`
-                            }
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleSave(p._id);
-                            }}
-                            size="small"
-                            sx={{
-                              bgcolor: "rgba(255, 255, 255, 0.92)",
-                              color: isSaved ? "#fca311" : "text.secondary",
-                              boxShadow: 1,
-                              transition: "all 0.2s ease-in-out",
-                              "&:hover": {
-                                bgcolor: "#FFFFFF",
-                                color: isSaved
-                                  ? "primary.dark"
-                                  : "primary.main",
-                                transform: "scale(1.08)",
-                              },
-                            }}
-                          >
-                            {isSaved ? (
-                              <BookmarkIcon fontSize="small" />
-                            ) : (
-                              <BookmarkBorderIcon fontSize="small" />
-                            )}
-                          </IconButton>
-                        </Stack>
-
-                        <CardActionArea
-                          component={RouterLink}
-                          to={`/products/${p.slug}`}
-                          sx={{ flexGrow: 1 }}
-                        >
-                          <CardMedia
-                            component="img"
-                            height="180"
-                            image={
-                              p.images?.[0] ||
-                              "https://placehold.co/400x300?text=No+image"
-                            }
-                            alt={p.name}
-                          />
-                          <CardContent>
-                            <Typography
-                              fontWeight={600}
-                              sx={{
-                                overflow: "hidden",
-                                textOverflow: "ellipsis",
-                                whiteSpace: "nowrap",
-                              }}
-                            >
-                              {p.name}
-                            </Typography>
-                            <Typography color="primary" fontWeight={700}>
-                              {formatPrice(p.price)}
-                            </Typography>
-                            {p.stock === 0 && (
-                              <Typography variant="caption" color="error">
-                                Out of stock
-                              </Typography>
-                            )}
-                          </CardContent>
-                        </CardActionArea>
-                        <CardActions>
-                          <Button
-                            size="small"
-                            variant="contained"
-                            fullWidth
-                            disabled={p.stock === 0}
-                            sx={{ backgroundColor: "#111827" }}
-                            onClick={() => addToCart(p._id)} // wire up in Phase 3
-                          >
-                            Add to cart
-                          </Button>
-                        </CardActions>
-                      </Card>
+                      <ProductsCards
+                        addToCart={addToCart}
+                        p={p}
+                        isSaved={isSaved}
+                        handleSave={handleSave}
+                      />
                     </Grid>
                   );
                 })}
@@ -466,14 +478,20 @@ export default function Shop({ setShowCart }) {
 
           {/* ── Pagination ── */}
           {!loading && totalPages > 1 && (
-            <Box sx={{ display: "flex", justifyContent: "center", mt: 4 }}>
+            <Box
+              sx={{
+                display: "flex",
+                justifyContent: "center",
+                mt: 4,
+              }}
+            >
               <Pagination
                 count={totalPages}
                 page={page}
                 color="primary"
                 onChange={(e, value) => {
                   updateParams({ page: value }, false);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
+                  //   window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
               />
             </Box>

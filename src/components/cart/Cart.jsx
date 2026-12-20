@@ -52,8 +52,6 @@ const Cart = ({ showCart, handleCartClose }) => {
     return lines.join("\n");
   };
 
-  console.log("this is the default address", formatShippingAddress());
-
   // Fetch each time the drawer opens, so items added since last time show up
   React.useEffect(() => {
     if (!showCart) return;

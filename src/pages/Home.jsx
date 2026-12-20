@@ -32,8 +32,12 @@ import { Badge } from "@mui/material";
 import { changeTolocalCurrency } from "../utils/changeTolocalCurrency";
 
 // Prices are stored in kobo, so divide by 100 to display naira
-// const formatPrice = (kobo) =>
-//     new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(kobo / 100)
+const formatPrice = (kobo) =>
+  new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    maximumFractionDigits: 0,
+  }).format(kobo / 100);
 
 // Replace with categories from your API once Phase 2 is done
 const categories = [
