@@ -181,7 +181,7 @@ export default function Home() {
             </Button>
             <Button
               component={RouterLink}
-              to="/products/shop?sort=-createdAt"
+              to="/shop?sort=-createdAt"
               variant="outlined"
               size="large"
               sx={{ color: "#fff", borderColor: "#fff" }}

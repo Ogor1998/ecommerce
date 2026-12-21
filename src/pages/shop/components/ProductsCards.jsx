@@ -14,8 +14,12 @@ import FavoriteIcon from "@mui/icons-material/Favorite";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import { changeTolocalCurrency } from "../../../utils/changeTolocalCurrency";
 import { Link as RouterLink } from "react-router-dom";
+import { ProductCardSkeleton } from "./ProductsCardSkeleton";
 
-const ProductsCards = ({ p, addToCart, isSaved }) => {
+const ProductsCards = ({ p, addToCart, isSaved, loading, handleSave }) => {
+  if (loading) {
+    return <ProductCardSkeleton />;
+  }
   return (
     <Card
       sx={{

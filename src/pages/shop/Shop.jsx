@@ -71,7 +71,7 @@ export default function Shop({ setShowCart }) {
     addToCart,
   } = useCart();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
-  const { profile } = useProfile();
+  const { profile, setProfile } = useProfile();
 
   // The URL is the source of truth, so filters survive refresh and can be shared as links
   const [searchParams, setSearchParams] = useSearchParams();
@@ -177,6 +177,7 @@ export default function Shop({ setShowCart }) {
   const handleSave = async (id) => {
     try {
       const res = await saveProduct(id);
+      setProfile(res.data.user);
       setMessage({
         text: res?.data?.message,
         severity: "success",
@@ -453,6 +454,7 @@ export default function Shop({ setShowCart }) {
                         p={p}
                         isSaved={isSaved}
                         handleSave={handleSave}
+                        loading={loading}
                       />
                     </Grid>
                   );

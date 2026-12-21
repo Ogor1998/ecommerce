@@ -249,10 +249,12 @@ module.exports.saveProduct = async (req, res) => {
   user.saved.push(product);
 
   await user.save();
-  console.log(user);
+
+  const { password: _pw, ...safeUser } = user.toObject();
 
   res.json({
     message: "You saved this product",
+    user: safeUser,
   });
 };
 

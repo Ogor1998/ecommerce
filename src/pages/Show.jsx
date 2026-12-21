@@ -43,7 +43,7 @@ const Show = () => {
   const { setMessage } = useNotification();
   const [loading, setLoading] = useState(false);
   const [adding, setAdding] = useState(false);
-  const { profile } = useProfile();
+  const { profile, setProfile } = useProfile();
   const { slug } = useParams();
   const {
     cart,
@@ -81,11 +81,12 @@ const Show = () => {
 
   // const [count, setCount] = useState(product.quantity)
 
-  const count = getProductQuantity(product._id);
+  const count = getProductQuantity(product?._id);
 
   const handleSave = async (id) => {
     try {
       const res = await saveProduct(id);
+      setProfile(res.data.user);
       setMessage({
         text: res?.data?.message,
         severity: "success",
@@ -143,14 +144,14 @@ const Show = () => {
                 },
               }}
             >
-              {product.images?.length > 0 && (
+              {product?.images?.length > 0 && (
                 <Carousel
                   showThumbs={true}
                   showStatus={false}
                   showIndicators={true}
                   infiniteLoop={true}
                   renderThumbs={() =>
-                    product.images.map((src, index) => (
+                    product?.image?.map((src, index) => (
                       <img
                         key={index}
                         src={src}
@@ -164,7 +165,7 @@ const Show = () => {
                     ))
                   }
                 >
-                  {product.images?.map((src, index) => (
+                  {product?.images?.map((src, index) => (
                     <div key={index}>
                       <img
                         src={src}
@@ -218,7 +219,24 @@ const Show = () => {
                       alignItems: "center",
                     }}
                   >
-                    <CircleIcon sx={{ fontSize: "11px", mx: 0.3 }} /> In Stock
+                    <CircleIcon
+                      sx={{
+                        fontSize: "11px",
+                        marginRight: "10px",
+                        animation: "pulseScale 5s ease-in-out infinite",
+                        "@keyframes pulseScale": {
+                          "0%, 100%": {
+                            transform: "scale(1)",
+                            opacity: 1,
+                          },
+                          "50%": {
+                            transform: "scale(1.3)",
+                            opacity: 0.5,
+                          },
+                        },
+                      }}
+                    />
+                    In Stock
                   </Typography>
                 ) : product.stock < 1 ? (
                   <Typography
@@ -460,7 +478,7 @@ const Show = () => {
           >
             {productsYouMayLike.map((p) => (
               <Grid size={{ xs: 2, sm: 2, md: 2 }} key={p.id}>
-                <ProductsCards p={p} />
+                <ProductsCards p={p} loading={loading} />
               </Grid>
             ))}
           </Grid>

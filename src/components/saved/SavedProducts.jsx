@@ -142,9 +142,14 @@ const SavedProducts = () => {
             // width: "1200px",
             flexWrap: "wrap",
             display: "flex",
+            flexDirection: {
+              xs: "column",
+              md: "row",
+            },
             gap: "10px",
             p: "10px",
-            minHeight: "936px",
+            maxHeight: "936px",
+            overflowX: "auto",
           }}
         >
           {savedItems.map((item) => (
