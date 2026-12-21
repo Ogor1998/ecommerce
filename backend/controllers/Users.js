@@ -20,8 +20,6 @@ module.exports.register = async (req, res) => {
   sendToken(res, user);
   const { password: _pw, ...safeUser } = user.toObject();
 
-  console.log("this is newly registered user", safeUser);
-
   res.json({
     message: "User Registered Successfully",
     isLoggedIn: true,
@@ -78,7 +76,7 @@ module.exports.changePassword = async (req, res) => {
       message: "User not found",
     });
   }
-  console.log("this is the current user", user);
+
   const isMatch = await bcrypt.compare(oldPassword, user.password);
   if (!isMatch) {
     return res.status(401).json({
@@ -127,6 +125,7 @@ module.exports.deleteAccount = async (req, res) => {
 
   // await User.findByIdAndDelete(req.user.userId);
   user.isSuspended = true;
+  res.clearCookie("token");
   await user.save();
   console.log(user);
   res.json({

@@ -229,32 +229,32 @@ module.exports.saveProduct = async (req, res) => {
       message: "User not found",
     });
   }
-  const product = await Product.findById(productId);
+  const product = await Product.exists({ _id: productId });
   if (!product) {
     return res.status(404).json({
-      message: "Product not found",
+      message: "Product doesnt exist",
     });
   }
 
-  const isSavedAlready = user.saved.some(
-    (s) => s._id.toString() === productId.toString(),
-  );
+  const isSaved = user.saved.some((id) => id.toString() === productId);
 
-  if (isSavedAlready) {
-    return res.status(409).json({
-      message: "Item already saved",
-    });
-  }
+  // 4. Atomically add or remove the ID
+  const updateOperation = isSaved
+    ? { $pull: { saved: productId } }
+    : { $addToSet: { saved: productId } };
 
-  user.saved.push(product);
-
-  await user.save();
-
-  const { password: _pw, ...safeUser } = user.toObject();
+  const updatedUser = await User.findByIdAndUpdate(
+    req.user.userId,
+    updateOperation,
+    {
+      returnDocument: "after",
+    },
+  ).select("-password");
 
   res.json({
-    message: "You saved this product",
-    user: safeUser,
+    message: isSaved ? "Removed from saved items" : "You saved this product",
+    // isSaved: !isSaved, // Handy boolean for the frontend UI to update immediately
+    user: updatedUser,
   });
 };
 

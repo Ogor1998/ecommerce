@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./App.css";
 import { Link, Routes, Route } from "react-router-dom";
 import Login from "./users/Login";
@@ -23,6 +23,8 @@ import AdminOrders from "./components/admin/orders/AdminOrders";
 import AdminCustomers from "./components/admin/customers/AdminCustomers";
 import SavedProducts from "./components/saved/SavedProducts";
 import NotFound from "./components/error/NotFound";
+import UnAuthorized from "./components/error/UnAuthorized";
+import AdminGuard from "./components/admin/security/AdminGuard";
 
 function App() {
   return (
@@ -34,7 +36,6 @@ function App() {
         <Route path="/shop" element={<Shop />} />
         <Route path="/products/:slug" element={<Show />} />
         <Route path="/orders/success" element={<PaymentSuccess />} />
-        <Route path="/admin" element={<Show />} />
         <Route path="/profile" element={<ProfileDrawer />}>
           <Route index element={<Profile />} />
           <Route path="orders" element={<OrderHistory />} />
@@ -42,13 +43,16 @@ function App() {
           <Route path="saved" element={<SavedProducts />} />
           <Route path="security" element={<SecuritySettings />} />
         </Route>
-        <Route path="/admin" element={<AdminDrawer />}>
-          <Route index element={<AdminOverview />} />
-          <Route path="products" element={<AdminProducts />} />
-          <Route path="products/new" element={<ProductForm />} />
-          <Route path="products/:slug/edit" element={<ProductForm />} />
-          <Route path="orders" element={<AdminOrders />} />
-          <Route path="customers" element={<AdminCustomers />} />
+
+        <Route element={<AdminGuard />}>
+          <Route path="/admin" element={<AdminDrawer />}>
+            <Route index element={<AdminOverview />} />
+            <Route path="products" element={<AdminProducts />} />
+            <Route path="products/new" element={<ProductForm />} />
+            <Route path="products/:slug/edit" element={<ProductForm />} />
+            <Route path="orders" element={<AdminOrders />} />
+            <Route path="customers" element={<AdminCustomers />} />
+          </Route>
         </Route>
 
         <Route path="/login" element={<Login />} />
@@ -58,6 +62,15 @@ function App() {
           element={
             <NotFound
               state={{ statusCode: 404, message: "Page not found" }}
+              replace
+            />
+          }
+        />
+        <Route
+          path="/unauthorized"
+          element={
+            <UnAuthorized
+              state={{ statusCode: 401, message: "You are unauthorized" }}
               replace
             />
           }

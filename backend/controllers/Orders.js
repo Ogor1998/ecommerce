@@ -6,6 +6,7 @@ const AppError = require("../utils/AppError");
 const { markOrderPaid } = require("../webhooks/PayStack");
 const Product = require("../models/Product");
 const { buildContinuousSeries } = require("../utils/buildContinuousSeries");
+const { default: mongoose } = require("mongoose");
 
 module.exports.checkout = async (req, res) => {
   const cart = await Cart.findOne({ user: req.user.userId }).populate(
@@ -400,28 +401,32 @@ module.exports.updateBulkAllOrderStatus = async (req, res) => {
       "delivered",
       "cancelled",
     ];
+    if (!ALLOWED_STATUSES.includes(status)) {
+      return res.status(400).json({ message: `Invalid status: ${status}` });
+    }
+    const validIds = selectedIds.map((id) =>
+      mongoose.Types.ObjectId.isValid(id),
+    );
 
-    if (!Array.isArray(selectedIds) || selectedIds.length === 0) {
+    if (!validIds !== selectedIds.length) {
       return res
         .status(400)
         .json({ message: "selectedIds must be a non-empty array." });
     }
 
-    const orders = await Order.updateMany(
-      { _id: { $in: selectedIds } },
+    const result = await Order.updateMany(
+      { _id: { $in: validIds } },
       { $set: { status: status } },
+      { runValidators: true },
     );
-    if (!ALLOWED_STATUSES.includes(status)) {
-      return res.status(400).json({ message: `Invalid status: ${status}` });
-    }
 
-    if (orders.matchedCount === 0) {
+    if (result.matchedCount === 0) {
       return res.status(404).json({ message: "No matching orders found." });
     }
 
     res.status(200).json({
-      message: `Successfully updated ${orders.modifiedCount} order(s) to ${status}.`,
-      modifiedCount: orders.modifiedCount,
+      message: `Successfully updated ${result.modifiedCount} order(s) to ${status}.`,
+      modifiedCount: result.modifiedCount,
     });
   } catch (err) {
     console.error("Bulk update error:", err);

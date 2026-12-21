@@ -14,6 +14,7 @@ const {
 const { customerStats } = require("../controllers/Customers");
 
 router.get("/all-orders", isLoggedIn, isAdmin, catchAsync(allOrders));
+
 router.get("/overview", isLoggedIn, isAdmin, catchAsync(getOverviewStats));
 router.get("/customers", isLoggedIn, isAdmin, catchAsync(customerStats));
 
@@ -24,16 +25,16 @@ router.post(
   catchAsync(updateBulkAllOrderStatus),
 );
 router.post(
-  "/:orderId/status",
-  isLoggedIn,
-  isAdmin,
-  catchAsync(updateOrderStatus),
-);
-router.post(
   "/bulk/status",
   isLoggedIn,
   isAdmin,
   catchAsync(updateBulkOrderStatus),
+);
+router.post(
+  "/:orderId/status",
+  isLoggedIn,
+  isAdmin,
+  catchAsync(updateOrderStatus),
 );
 
 module.exports = router;

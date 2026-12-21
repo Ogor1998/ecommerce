@@ -23,7 +23,7 @@ const newPage = async (req, res) => {
   });
 };
 router.get("/", catchAsync(allProducts));
-router.get("/filter", catchAsync(filterProducts));
+router.get("/filter", isLoggedIn, isAdmin, catchAsync(filterProducts));
 router.get("/categories", catchAsync(allCategories));
 router.get("/shop", catchAsync(allProducts));
 router.get("/saved-products", isLoggedIn, catchAsync(getSavedProducts));
@@ -47,11 +47,12 @@ router.delete(
 
 router.patch(
   "/update/:slug",
+  isLoggedIn,
   isAdmin,
-  validateProduct,
   upload.array("images", 10),
+  validateProduct,
   catchAsync(updateProduct),
 );
-router.patch("/delete/:id", catchAsync(softDeleteProduct));
+router.patch("/delete/:id", isLoggedIn, isAdmin, catchAsync(softDeleteProduct));
 
 module.exports = router;

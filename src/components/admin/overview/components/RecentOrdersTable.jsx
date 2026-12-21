@@ -201,7 +201,7 @@ const RecentOrdersTable = () => {
                   </TableCell>
 
                   <TableCell align="right">
-                    <IconButton component={RouterLink} to={""}>
+                    <IconButton component={RouterLink} to={``}>
                       <ArrowForwardIosIcon
                         sx={{ color: "#9CA3AF", width: "12px", height: "12px" }}
                       />

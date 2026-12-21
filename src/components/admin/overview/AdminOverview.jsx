@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Box, Paper, Typography, Button, Divider, Stack } from "@mui/material";
 import { Link as RouterLink } from "react-router-dom";
 import { useAdmin } from "../../../context/AdminContext";
@@ -26,6 +26,8 @@ import {
   splitRowSx,
 } from "../../../utils/overviewStyles";
 
+import { useAuth } from "../../../context/AuthContext";
+
 const iconChip = (color, backgroundColor) => ({
   color,
   backgroundColor,
@@ -38,6 +40,11 @@ const AdminOverview = () => {
   const { orderNumbers, dateRange, setDateRange, lowStockProducts } =
     useAdmin();
   const [chartRange, setChartRange] = useState("30d");
+  const { currentUser } = useAuth();
+
+  // useEffect(() => {
+  //   if (currentUser.role !== "admin") return;
+  // }, [currentUser]);
 
   // Swap for your real loading flag if useAdmin exposes one.
   const isLoading = !orderNumbers || !lowStockProducts;

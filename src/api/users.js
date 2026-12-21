@@ -1,5 +1,9 @@
 import api from "./axios";
 
+export const userCheckAuth = () => {
+  return api.get("/check-auth");
+};
+
 export const login = (form) => {
   return api.post("/login", form);
 };
@@ -13,4 +17,7 @@ export const changePassword = (form) => {
 export const deleteAccount = (form) => {
   // console.log("this is api form", form);
   return api.post("/delete-account", form);
+};
+export const userLogout = () => {
+  return api.post("/logout");
 };

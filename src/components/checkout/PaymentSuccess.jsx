@@ -26,7 +26,7 @@ import { getPaymentStatusConfig } from "../../utils/getPaymentStatusConfig";
 
 const PaymentSuccess = () => {
   const [searchParams] = useSearchParams();
-  const [order, setOrder] = useState([null]);
+  const [order, setOrder] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const { reference: paramRef } = useParams();

@@ -49,47 +49,81 @@ export function AdminProvider({ children }) {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
+  // 1. Fetch paginated/filtered orders
   useEffect(() => {
     if (currentUser?.role !== "admin") return;
-    const fetchData = async () => {
+
+    let ignore = false;
+
+    const loadOrders = async () => {
       setLoading(true);
       try {
-        // const res = await
-        const [allOrders, overview] = await Promise.all([
-          adminOrders({
-            params: {
-              q: q || undefined,
-              status: status !== "all" ? status : undefined,
-              sort,
-              page,
-              limit: PAGE_SIZE,
-            },
-          }),
-
-          fetchOverviewStats({
-            params: {
-              startDate: dateRange.startDate,
-              endDate: dateRange.endDate,
-            },
-          }),
-        ]);
-        console.log(overview.data);
-        setOrders(allOrders.data.orders);
-        setOrderNumbers(overview.data.numbers);
-        setTotalPages(allOrders.data.totalPages);
-        setData(overview.data.revenueSeries);
-        setLowStockProducts(overview.data.lowStockItems);
-        setRecentOrders(overview.data.recentOrders);
-      } catch (err) {
-        setMessage({
-          text: "Failed to load admin orders",
+        const res = await adminOrders({
+          params: {
+            q: q || undefined,
+            status: status !== "all" ? status : undefined,
+            sort,
+            page,
+            limit: PAGE_SIZE,
+          },
         });
+
+        if (!ignore) {
+          setOrders(res.data.orders);
+          setTotalPages(res.data.totalPages);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setMessage({ text: "Failed to load admin orders" });
+        }
       } finally {
-        setLoading(false);
+        if (!ignore) {
+          setLoading(false);
+        }
       }
     };
-    fetchData();
-  }, [q, status, sort, page, PAGE_SIZE, currentUser, dateRange]);
+
+    loadOrders();
+
+    return () => {
+      ignore = true;
+    };
+  }, [q, status, sort, page, PAGE_SIZE, currentUser?.role]);
+
+  // 2. Fetch dashboard overview stats (only when dateRange changes)
+  useEffect(() => {
+    if (currentUser?.role !== "admin") return;
+
+    let ignore = false;
+
+    const loadOverview = async () => {
+      try {
+        const res = await fetchOverviewStats({
+          params: {
+            startDate: dateRange.startDate,
+            endDate: dateRange.endDate,
+          },
+        });
+
+        if (!ignore) {
+          setOrderNumbers(res.data.numbers);
+          setData(res.data.revenueSeries);
+          setLowStockProducts(res.data.lowStockItems);
+          setRecentOrders(res.data.recentOrders);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setMessage({ text: "Failed to load overview stats" });
+        }
+      }
+    };
+
+    loadOverview();
+
+    return () => {
+      ignore = true;
+    };
+  }, [dateRange.startDate, dateRange.endDate, currentUser?.role]);
 
   return (
     <AdminContext.Provider
