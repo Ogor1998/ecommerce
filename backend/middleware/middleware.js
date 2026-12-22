@@ -3,10 +3,19 @@ const { productSchema, userSchema } = require("../schemas");
 const AppError = require("../utils/AppError");
 
 module.exports.isAdmin = async (req, res, next) => {
+  if (!req.user?.userId) {
+    return res.status(401).json({ message: "Authentication required" });
+  }
+
   const user = await User.findById(req.user.userId);
   if (!user) {
     return res.status(404).json({
       message: "User not found",
+    });
+  }
+  if (user.isSuspended) {
+    return res.status(401).json({
+      message: "User is currently suspended",
     });
   }
   if (user.role !== "admin") {

@@ -36,13 +36,20 @@ module.exports.login = async (req, res) => {
     });
   }
   const user = await User.findOne({ username });
-  const isMatch = await bcrypt.compare(password, user.password);
-  if (!user || !isMatch) {
+  if (!user) {
     return res.status(401).json({
       message: "Invalid credentials",
       isLoggedIn: false,
     });
   }
+  const isMatch = await bcrypt.compare(password, user.password);
+  if (!isMatch) {
+    return res.status(401).json({
+      message: "Invalid Credentials",
+      isLoggedIn: false,
+    });
+  }
+
   if (user.isSuspended) {
     return res.status(403).json({
       message: "This account has been deactivated",
@@ -63,9 +70,26 @@ module.exports.login = async (req, res) => {
 
 module.exports.changePassword = async (req, res) => {
   const { oldPassword, newPassword } = req.body;
+
+  if (!oldPassword || !newPassword) {
+    return res
+      .status(400)
+      .json({ message: "Both old and new passwords are required" });
+  }
+  if (oldPassword === newPassword) {
+    return res.status(400).json({
+      message: "New password must be different from the old password",
+    });
+  }
+  if (newPassword.length < 8) {
+    return res
+      .status(400)
+      .json({ message: "New password must be at least 8 characters long" });
+  }
+
   const user = await User.findOne({ username: req.user.username });
   if (!user) {
-    return res.status(404).json({
+    return res.status(401).json({
       message: "User not found",
     });
   }
@@ -76,32 +100,29 @@ module.exports.changePassword = async (req, res) => {
       message: "Incorrect Password",
     });
   }
-  const newUpdatedPassword = await bcrypt.hash(newPassword, 12);
 
-  console.log("this is new password", newUpdatedPassword);
-
-  user.password = newUpdatedPassword;
+  user.password = await bcrypt.hash(newPassword, 12);
 
   await user.save();
+
+  res.clearCookie("token");
 
   console.log("user password updated");
   sendToken(res, user);
 
-  res.json({
+  res.status(200).json({
     user,
     message: "You updated your password",
     isLoggedIn: true,
-    user: {
-      _id: user._id,
-      username: user.username,
-    },
+    // user: {
+    //   _id: user._id,
+    //   username: user.username,
+    // },
   });
 };
 
 module.exports.deleteAccount = async (req, res) => {
   const { password } = req.body;
-  console.log(password);
-
   if (!password) {
     return res.status(400).json({ message: "Password is required" });
   }
@@ -120,7 +141,7 @@ module.exports.deleteAccount = async (req, res) => {
   user.isSuspended = true;
   res.clearCookie("token");
   await user.save();
-  console.log(user);
+
   res.json({
     message: "You deleted your account",
     isLoggedIn: false,

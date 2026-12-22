@@ -7,7 +7,7 @@ const { catchAsync } = require("../utils/catchAsync");
 const {
   allOrders,
   updateOrderStatus,
-  updateBulkOrderStatus,
+  updateBulkOrderStatusAsShipped,
   updateBulkAllOrderStatus,
   getOverviewStats,
 } = require("../controllers/Orders");
@@ -28,7 +28,7 @@ router.post(
   "/bulk/status",
   isLoggedIn,
   isAdmin,
-  catchAsync(updateBulkOrderStatus),
+  catchAsync(updateBulkOrderStatusAsShipped),
 );
 router.post(
   "/:orderId/status",

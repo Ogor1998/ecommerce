@@ -6,7 +6,7 @@ const AppError = require("../utils/AppError");
 const { markOrderPaid } = require("../webhooks/PayStack");
 const Product = require("../models/Product");
 const { buildContinuousSeries } = require("../utils/buildContinuousSeries");
-const { default: mongoose } = require("mongoose");
+const { mongoose } = require("mongoose");
 
 module.exports.checkout = async (req, res) => {
   const cart = await Cart.findOne({ user: req.user.userId }).populate(
@@ -345,7 +345,21 @@ module.exports.getOverviewStats = async (req, res) => {
 };
 module.exports.updateOrderStatus = async (req, res) => {
   const { status } = req.body;
-  console.log("this is status", status);
+
+  const allowedStatuses = [
+    "paid",
+    "processing",
+    "shipped",
+    "delivered",
+    "cancelled",
+  ];
+
+  if (!allowedStatuses.includes(status)) {
+    res.status(401).json({
+      message: "Status not allowed",
+    });
+  }
+
   const { orderId } = req.params;
   const order = await Order.findById(orderId);
   if (!order) {
@@ -363,7 +377,7 @@ module.exports.updateOrderStatus = async (req, res) => {
   });
 };
 
-module.exports.updateBulkOrderStatus = async (req, res) => {
+module.exports.updateBulkOrderStatusAsShipped = async (req, res) => {
   const { selectedIds } = req.body;
 
   if (!Array.isArray(selectedIds) || selectedIds.length === 0) {
@@ -382,7 +396,7 @@ module.exports.updateBulkOrderStatus = async (req, res) => {
   }
 
   res.status(200).json({
-    message: `Successfully updated ${orders.modifiedCount} order(s) to delivered.`,
+    message: `Successfully updated ${orders.modifiedCount} order(s) to shipped.`,
     modifiedCount: orders.modifiedCount,
   });
 };
@@ -404,15 +418,18 @@ module.exports.updateBulkAllOrderStatus = async (req, res) => {
     if (!ALLOWED_STATUSES.includes(status)) {
       return res.status(400).json({ message: `Invalid status: ${status}` });
     }
-    const validIds = selectedIds.map((id) =>
-      mongoose.Types.ObjectId.isValid(id),
-    );
 
-    if (!validIds !== selectedIds.length) {
+    if (!Array.isArray(selectedIds) || selectedIds.length === 0)
       return res
         .status(400)
         .json({ message: "selectedIds must be a non-empty array." });
-    }
+    const validIds = selectedIds.filter((id) =>
+      mongoose.Types.ObjectId.isValid(id),
+    );
+    if (validIds.length !== selectedIds.length)
+      return res
+        .status(400)
+        .json({ message: "One or more order IDs are invalid." });
 
     const result = await Order.updateMany(
       { _id: { $in: validIds } },
