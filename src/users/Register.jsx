@@ -20,6 +20,7 @@ import { useNotification } from "../context/NotificationContext";
 import { useAuth } from "../context/AuthContext";
 import AlertBox from "../components/common/AlertBox";
 import { register } from "../api/users";
+import { validateImages } from "../utils/validateImages";
 
 const initialForm = {
   firstname: "",
@@ -49,15 +50,19 @@ export default function Register() {
     if (errors[name]) setErrors((prev) => ({ ...prev, [name]: "" }));
   };
 
-  const handleFile = (e) => {
-    const selected = e.target.files[0];
-    if (!selected) return;
-    if (!selected.type.startsWith("image/")) {
-      setMessage({ text: "Please choose an image file", severity: "error" });
+  const onPick = (e) => {
+    const { valid, errors } = validateImages(Array.from(e.target.files || []));
+    if (errors.length) {
+      setMessage({ text: errors[0], severity: "error" });
+      e.target.value = "";
       return;
     }
-    setFile(selected);
-    setPreview(URL.createObjectURL(selected));
+    if (!valid.length) return;
+
+    setFile(valid[0]);
+
+    if (preview) URL.revokeObjectURL(preview);
+    setPreview(URL.createObjectURL(valid[0]));
   };
 
   const validate = () => {
@@ -87,8 +92,6 @@ export default function Register() {
     form.append("email", formData.email.trim());
     form.append("password", formData.password);
     if (file) form.append("image", file);
-
-    console.log("this is form", form);
 
     setSubmitting(true);
     try {
@@ -174,8 +177,8 @@ export default function Register() {
                 <PhotoCamera sx={{ fontSize: 16 }} />
                 <input
                   type="file"
-                  accept="image/*"
-                  onChange={handleFile}
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={onPick}
                   style={{ display: "none" }}
                 />
               </IconButton>

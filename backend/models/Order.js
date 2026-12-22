@@ -1,40 +1,39 @@
-const mongoose = require('mongoose');
-const Address = require('./Address');
+const mongoose = require("mongoose");
+const Address = require("./Address");
 const { Schema } = mongoose;
 
-
-
 const orderSchema = new Schema({
-    user: {
+  user: {
+    type: Schema.Types.ObjectId,
+    ref: "User",
+  },
+  items: [
+    {
+      product: {
         type: Schema.Types.ObjectId,
-        ref: 'User'
+        ref: "Product",
+      },
+      name: String,
+      price: Number,
+      quantity: Number,
+      image: String,
     },
-    items: [{
-        product: {
-            type: Schema.Types.ObjectId,
-            ref: 'Product'
-        },
-        name: String,
-        price: Number,
-        quantity: Number,
-        image: String,
+  ],
+  totalAmount: Number,
+  status: {
+    type: String,
+    enum: ["processing", "paid", "shipped", "delivered", "cancelled"],
+    default: "processing",
+  },
+  shippingAddress: Address,
+  paymentStatus: {
+    type: String,
+    enum: ["pending", "succeeded", "failed", "cancelled", "refunded"],
+    default: "pending",
+  },
+  paymentReference: { type: String, unique: true, sparse: true },
+  paidAt: { type: Date },
+  createdAt: { type: Date, default: Date.now },
+});
 
-    }],
-    totalAmount: Number,
-    status: {
-        type: String,
-        enum: ['pending', 'paid', 'shipped', 'delivered', 'cancelled'],
-        default: 'pending'
-    },
-    shippingAddress: Address,
-    paymentStatus: {
-        type: String,
-        enum: ["processing", "succeeded", "failed", "cancelled", "refunded"],
-        default: 'processing'
-    },
-    paymentReference: { type: String, unique: true, sparse: true },
-    paidAt: { type: Date },
-    createdAt: { type: Date, default: Date.now }
-})
-
-module.exports = mongoose.model('Order', orderSchema)
+module.exports = mongoose.model("Order", orderSchema);

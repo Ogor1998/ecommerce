@@ -50,10 +50,10 @@ module.exports.checkout = async (req, res) => {
     user: user._id,
     items: items,
     totalAmount: totalAmount,
-    status: "pending",
+    status: "processing",
     shippingAddress: defaultAddress,
     paymentReference: reference,
-    paymentStatus: "processing",
+    paymentStatus: "pending",
   });
 
   const amountInKobo = Math.round(totalAmount * 100);

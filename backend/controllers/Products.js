@@ -122,7 +122,16 @@ module.exports.createProduct = async (req, res) => {
   const { name, slug, category, price, description, stock, isActive } =
     req.body;
 
-  console.log("BODY:", req.body, "FILES:", req.files);
+  if (price < 0) {
+    return res.status(409).json({
+      message: "Price must be greater than zero",
+    });
+  }
+  if (stock < 0) {
+    return res.status(409).json({
+      message: "Stock must be greater than zero",
+    });
+  }
   const product = new Product({
     name: name.trim(),
     slug: slug.trim(),

@@ -109,6 +109,9 @@ app.use((err, req, res, next) => {
     return next(err);
   }
 
+  if (err.message === "Only JPG, PNG or WEBP images are allowed") {
+    return res.status(400).json({ message: err.message });
+  }
   if (err.name === "CastError") {
     return res.status(400).json({
       message: `Invalid ID: ${err.value} is not a valid ID`,
