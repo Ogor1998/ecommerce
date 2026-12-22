@@ -7,8 +7,8 @@ export const statusOptions = [
     dot: "#D97706",
   },
   {
-    value: "pending",
-    label: "Pending",
+    value: "processing",
+    label: "processing",
     bg: "#F3F4F6",
     color: "#4B5563",
     dot: "#6B7280",

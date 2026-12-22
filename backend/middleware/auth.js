@@ -34,7 +34,11 @@ module.exports.isLoggedIn = async (req, res, next) => {
         message: "User account suspended",
       });
     }
-    req.user = user;
+    req.user = {
+      userId: user._id.toString(),
+      username: user.username,
+      role: user.role,
+    };
     next();
   } catch (err) {
     console.error("Database error in isLoggedIn middleware:", err);

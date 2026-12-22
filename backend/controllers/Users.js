@@ -111,13 +111,13 @@ module.exports.changePassword = async (req, res) => {
   sendToken(res, user);
 
   res.status(200).json({
-    user,
+    // user,
     message: "You updated your password",
     isLoggedIn: true,
-    // user: {
-    //   _id: user._id,
-    //   username: user.username,
-    // },
+    user: {
+      _id: user._id,
+      username: user.username,
+    },
   });
 };
 

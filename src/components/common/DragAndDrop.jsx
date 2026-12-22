@@ -15,10 +15,10 @@ const ImageSlot = ({
   onDropFiles,
   onRemove,
   isPrimary = false,
+  onReject,
 }) => {
   const [isDragging, setIsDragging] = useState(false);
   const inputRef = useRef(null);
-  const { setMessage } = useNotification();
 
   const processFiles = (fileList) => {
     const { valid, errors } = validateImages(Array.from(fileList || []));
@@ -141,6 +141,7 @@ export default function DragAndDrop({
   onChange,
   maxImages = 10,
 }) {
+  const { setMessage } = useNotification();
   const syncState = (nextImages) => {
     setImages(nextImages);
     onChange?.(nextImages.map((item) => item?.file || null));
@@ -154,54 +155,54 @@ export default function DragAndDrop({
 
     const updated = [...images];
 
-    // Revoke old blob URL if replacing an existing slot
-    if (updated[targetIndex]?.preview?.startsWith("blob:")) {
-      URL.revokeObjectURL(updated[targetIndex].preview);
-    }
+    if (updated.length > maxImages) {
+      setMessage({
+        text: `Maximum ${maxImages} images allowed`,
+        severity: "error",
+      });
 
-    // First file goes into targetIndex; any extra multi-selected files append after
-    updated[targetIndex] = mapped[0];
-    if (mapped.length > 1) {
-      updated.push(...mapped.slice(1));
-    }
-
-    // Clean out any accidental null gaps beyond index 0 and cap at maxImages
-    const normalized = updated
-      .filter((item, idx) => idx === 0 || Boolean(item))
-      .slice(0, maxImages);
-
-    syncState(normalized);
-  };
-
-  const handleRemoveImage = (index) => {
-    const updated = [...images];
-    if (updated[index]?.preview?.startsWith("blob:")) {
-      URL.revokeObjectURL(updated[index].preview);
-    }
-
-    if (index === 0) {
-      // If cover is removed, promote the next image to cover (or leave slot 0 empty)
-      if (updated.length > 1) {
-        updated.shift();
-      } else {
-        updated[0] = null;
+      // Revoke old blob URL if replacing an existing slot
+      if (updated[targetIndex]?.preview?.startsWith("blob:")) {
+        URL.revokeObjectURL(updated[targetIndex].preview);
       }
-    } else {
-      updated.splice(index, 1);
+
+      // First file goes into targetIndex; any extra multi-selected files append after
+      updated[targetIndex] = mapped[0];
+      if (mapped.length > 1) {
+        updated.push(...mapped.slice(1));
+      }
+
+      // Clean out any accidental null gaps beyond index 0 and cap at maxImages
+      const normalized = updated
+        .filter((item, idx) => idx === 0 || Boolean(item))
+        .slice(0, maxImages);
+
+      syncState(normalized);
     }
 
-    syncState(updated);
+    const handleRemoveImage = (index) => {
+      const updated = [...images];
+      if (updated[index]?.preview?.startsWith("blob:")) {
+        URL.revokeObjectURL(updated[index].preview);
+      }
+
+      if (index === 0) {
+        // If cover is removed, promote the next image to cover (or leave slot 0 empty)
+        if (updated.length > 1) {
+          updated.shift();
+        } else {
+          updated[0] = null;
+        }
+      } else {
+        updated.splice(index, 1);
+      }
+
+      syncState(updated);
+    };
+
+    const handleReject = (errors) =>
+      setMessage({ text: errors.join(" · "), severity: "error" });
   };
-
-  const handleReject = (errors) =>
-    setMessage({ text: errors.join(" · "), severity: "error" });
-
-  if (updated.length > maxImages) {
-    setMessage({
-      text: `Maximum ${maxImages} images allowed`,
-      severity: "error",
-    });
-  }
   // Secondary images are indices 1..N
   const secondaryImages = images.slice(1).filter(Boolean);
   const totalCount = (images[0] ? 1 : 0) + secondaryImages.length;

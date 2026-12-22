@@ -6,7 +6,7 @@ const AppError = require("../utils/AppError");
 const { markOrderPaid } = require("../webhooks/PayStack");
 const Product = require("../models/Product");
 const { buildContinuousSeries } = require("../utils/buildContinuousSeries");
-const { mongoose } = require("mongoose");
+const mongoose = require("mongoose");
 
 module.exports.checkout = async (req, res) => {
   const cart = await Cart.findOne({ user: req.user.userId }).populate(
@@ -181,7 +181,7 @@ module.exports.allOrders = async (req, res) => {
 
     const allowedStatuses = [
       "paid",
-      "pending",
+      "processing",
       "shipped",
       "delivered",
       "cancelled",
@@ -355,7 +355,7 @@ module.exports.updateOrderStatus = async (req, res) => {
   ];
 
   if (!allowedStatuses.includes(status)) {
-    res.status(401).json({
+    return res.status(401).json({
       message: "Status not allowed",
     });
   }
@@ -408,7 +408,6 @@ module.exports.updateBulkAllOrderStatus = async (req, res) => {
     console.log("gets selectedId", selectedIds);
 
     const ALLOWED_STATUSES = [
-      "pending",
       "paid",
       "processing",
       "shipped",

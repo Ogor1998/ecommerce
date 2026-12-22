@@ -123,12 +123,12 @@ module.exports.createProduct = async (req, res) => {
     req.body;
 
   if (price < 0) {
-    return res.status(409).json({
+    return res.status(400).json({
       message: "Price must be greater than zero",
     });
   }
   if (stock < 0) {
-    return res.status(409).json({
+    return res.status(400).json({
       message: "Stock must be greater than zero",
     });
   }
@@ -197,6 +197,17 @@ module.exports.updateProduct = async (req, res) => {
     ),
   );
   const newImageUrls = uploadedResults.map((result) => result.secure_url);
+
+  if (price < 0) {
+    return res.status(400).json({
+      message: "Price must be greater than zero",
+    });
+  }
+  if (stock < 0) {
+    return res.status(400).json({
+      message: "Stock must be greater than zero",
+    });
+  }
 
   // 3. Update fields & save once
   if (name !== undefined) product.name = name;

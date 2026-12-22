@@ -53,7 +53,7 @@ const PaymentSuccess = () => {
     fetchData();
   }, [reference]);
 
-  console.log("this is payment success order startus", order.paymentStatus);
+  console.log("this is payment success order startus", order?.paymentStatus);
 
   if (loading) {
     return (

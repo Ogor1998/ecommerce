@@ -446,7 +446,7 @@ export default function Shop({ setShowCart }) {
                   const isSaved = profile?.saved?.some(
                     (item) => item.toString() === p._id.toString(),
                   );
-                  console.log("this is the saved", profile?.saved);
+
                   return (
                     <Grid key={p._id} size={{ xs: 6, md: 4 }}>
                       <ProductsCards
