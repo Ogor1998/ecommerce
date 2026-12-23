@@ -139,7 +139,7 @@ export default function CustomersTable({
                     : "Never"}
                 </TableCell>
                 <TableCell align="right">
-                  {customer.active ? "Active" : "Suspended"}
+                  {customer.isSuspended ? "Suspended" : "Active"}
                 </TableCell>
 
                 <TableCell align="right">

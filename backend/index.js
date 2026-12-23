@@ -82,7 +82,7 @@ app.get(
   isLoggedIn,
   catchAsync(async (req, res) => {
     const user = await User.findById(req.user.userId).select("-password");
-    // console.log(user);
+    console.log(user);
     res.json({
       isLoggedIn: true,
       user,

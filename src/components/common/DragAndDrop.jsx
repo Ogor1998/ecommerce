@@ -199,10 +199,9 @@ export default function DragAndDrop({
 
       syncState(updated);
     };
-
-    const handleReject = (errors) =>
-      setMessage({ text: errors.join(" · "), severity: "error" });
   };
+  const handleReject = (errors) =>
+    setMessage({ text: errors.join(" · "), severity: "error" });
   // Secondary images are indices 1..N
   const secondaryImages = images.slice(1).filter(Boolean);
   const totalCount = (images[0] ? 1 : 0) + secondaryImages.length;

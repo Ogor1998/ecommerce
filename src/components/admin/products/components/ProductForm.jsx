@@ -45,8 +45,8 @@ const ProductForm = () => {
       if (!slug) return;
       try {
         const res = await fetchProduct(slug);
-        const data = res.data;
-        setProduct(res.data);
+        const data = res.data.product;
+        setProduct(res.data.product);
         setFormData({
           name: data?.name || "",
           slug: data?.slug || "",

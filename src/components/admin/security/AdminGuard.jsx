@@ -14,7 +14,7 @@ const AdminGuard = () => {
     return <Navigate to="/login" replace />;
   }
 
-  if (currentUser.role !== "admin") {
+  if (currentUser?.role !== "admin") {
     return <Navigate to="/unauthorized" replace />;
   }
 

@@ -105,8 +105,6 @@ export default function Shop({ setShowCart }) {
     fetchCat();
   }, []);
 
-  console.log(categories);
-
   // Update one or more URL params; reset to page 1 when a filter changes
   const updateParams = (changes, resetPage = true) => {
     const next = new URLSearchParams(searchParams);
@@ -339,7 +337,7 @@ export default function Shop({ setShowCart }) {
         sx={{ mb: 3, justifyContent: "space-between" }}
       >
         <Tabs
-          value={category}
+          value={categories.includes(category) ? category : false}
           onChange={(_, newValue) => updateParams({ category: newValue })}
           variant="scrollable"
           scrollButtons="auto"
