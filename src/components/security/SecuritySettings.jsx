@@ -73,6 +73,17 @@ const SecuritySettings = () => {
     }
   };
 
+  const handleDisabled = () => {
+    if (
+      (formData.newPassword &&
+        formData.oldPassword &&
+        formData.confirmNewPassword) === ""
+    ) {
+      return true;
+    }
+    return false;
+  };
+
   const strength = getPasswordStrength(formData.newPassword);
   return (
     <Box
@@ -146,9 +157,10 @@ const SecuritySettings = () => {
             sx={{
               width: "440px",
               minHeight: "249px",
-              direction: "flex",
+              display: "flex",
               flexDirection: "column",
               gap: "16px",
+              mb: 2,
             }}
           >
             <Box sx={{ display: "flex", flexDirection: "column" }}>
@@ -207,8 +219,13 @@ const SecuritySettings = () => {
             alignItems: "center",
           }}
         >
-          <Button type="submit" variant="outlined">
-            Save Changes
+          <Button
+            type="submit"
+            variant="contained"
+            disabled={handleDisabled()}
+            sx={{ backgroundColor: "#111827" }}
+          >
+            Update Password
           </Button>
           <Typography sx={{ textDecoration: "underline" }}>
             Forgot current password?

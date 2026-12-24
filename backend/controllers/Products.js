@@ -86,9 +86,7 @@ module.exports.findProduct = async (req, res) => {
     const { slug } = req.params;
 
     // 1. Fetch the main product first
-    const product = await Product.findOne({ slug, isActive: true })
-      .select("name slug price images stock isActive category")
-      .lean();
+    const product = await Product.findOne({ slug, isActive: true }).lean();
 
     // 2. Return 404 immediately if it doesn't exist
     if (!product) {
@@ -172,6 +170,17 @@ module.exports.updateProduct = async (req, res) => {
     isActive,
   } = req.body;
 
+  if (!Number.isFinite(Number(price)) || Number(price) < 0) {
+    return res.status(400).json({
+      message: "Price must be greater than zero",
+    });
+  }
+  if (stock < 0) {
+    return res.status(400).json({
+      message: "Stock must be greater than zero",
+    });
+  }
+
   const product = await Product.findOne({ slug });
   if (!product) {
     return res.status(404).json({ message: "Product not found" });
@@ -197,17 +206,6 @@ module.exports.updateProduct = async (req, res) => {
     ),
   );
   const newImageUrls = uploadedResults.map((result) => result.secure_url);
-
-  if (price < 0) {
-    return res.status(400).json({
-      message: "Price must be greater than zero",
-    });
-  }
-  if (stock < 0) {
-    return res.status(400).json({
-      message: "Stock must be greater than zero",
-    });
-  }
 
   // 3. Update fields & save once
   if (name !== undefined) product.name = name;

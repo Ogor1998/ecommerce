@@ -290,7 +290,7 @@ const Show = () => {
                 {changeTolocalCurrency(product?.price)}
               </Typography>
               <Divider sx={{ m: 2 }} />
-              <Typography
+              {/* <Typography
                 variant="body2"
                 sx={{
                   fontSize: "14px",
@@ -300,7 +300,7 @@ const Show = () => {
                 }}
               >
                 {product.description}
-              </Typography>
+              </Typography> */}
 
               <Box
                 sx={{

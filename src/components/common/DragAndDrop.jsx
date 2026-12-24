@@ -152,54 +152,47 @@ export default function DragAndDrop({
       file,
       preview: URL.createObjectURL(file),
     }));
-
     const updated = [...images];
 
-    if (updated.length > maxImages) {
+    if (updated[targetIndex]?.preview?.startsWith("blob:")) {
+      URL.revokeObjectURL(updated[targetIndex].preview);
+    }
+
+    updated[targetIndex] = mapped[0];
+    if (mapped.length > 1) updated.push(...mapped.slice(1));
+
+    const normalized = updated.filter(
+      (item, idx) => idx === 0 || Boolean(item),
+    );
+    if (normalized.length > maxImages) {
       setMessage({
         text: `Maximum ${maxImages} images allowed`,
         severity: "error",
       });
+    }
+    syncState(normalized.slice(0, maxImages));
+  };
 
-      // Revoke old blob URL if replacing an existing slot
-      if (updated[targetIndex]?.preview?.startsWith("blob:")) {
-        URL.revokeObjectURL(updated[targetIndex].preview);
-      }
-
-      // First file goes into targetIndex; any extra multi-selected files append after
-      updated[targetIndex] = mapped[0];
-      if (mapped.length > 1) {
-        updated.push(...mapped.slice(1));
-      }
-
-      // Clean out any accidental null gaps beyond index 0 and cap at maxImages
-      const normalized = updated
-        .filter((item, idx) => idx === 0 || Boolean(item))
-        .slice(0, maxImages);
-
-      syncState(normalized);
+  const handleRemoveImage = (index) => {
+    const updated = [...images];
+    if (updated[index]?.preview?.startsWith("blob:")) {
+      URL.revokeObjectURL(updated[index].preview);
     }
 
-    const handleRemoveImage = (index) => {
-      const updated = [...images];
-      if (updated[index]?.preview?.startsWith("blob:")) {
-        URL.revokeObjectURL(updated[index].preview);
-      }
-
-      if (index === 0) {
-        // If cover is removed, promote the next image to cover (or leave slot 0 empty)
-        if (updated.length > 1) {
-          updated.shift();
-        } else {
-          updated[0] = null;
-        }
+    if (index === 0) {
+      // If cover is removed, promote the next image to cover (or leave slot 0 empty)
+      if (updated.length > 1) {
+        updated.shift();
       } else {
-        updated.splice(index, 1);
+        updated[0] = null;
       }
+    } else {
+      updated.splice(index, 1);
+    }
 
-      syncState(updated);
-    };
+    syncState(updated);
   };
+
   const handleReject = (errors) =>
     setMessage({ text: errors.join(" · "), severity: "error" });
   // Secondary images are indices 1..N

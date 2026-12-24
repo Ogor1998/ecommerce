@@ -40,7 +40,6 @@ module.exports.isLoggedIn = async (req, res, next) => {
       role: user.role,
     };
 
-    console.log("this is req.user", req.user);
     next();
   } catch (err) {
     console.error("Database error in isLoggedIn middleware:", err);

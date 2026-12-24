@@ -4,8 +4,8 @@ import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import CheckIcon from "@mui/icons-material/Check";
 
 const FULFILLMENT_STATUS_CONFIG = {
-  pending: {
-    label: "Pending",
+  processing: {
+    label: "Processing",
     bg: "#F3F4F6",
     color: "#4B5563",
     dot: "#6B7280",
@@ -43,9 +43,9 @@ const FULFILLMENT_STATUS_CONFIG = {
 };
 
 const SELECTABLE_STATUSES = [
-  "pending",
+  // "pending",
   "paid",
-  // "processing",
+  "processing",
   "shipped",
   "delivered",
   "cancelled",

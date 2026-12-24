@@ -108,7 +108,7 @@ module.exports.changePassword = async (req, res) => {
   res.clearCookie("token");
 
   console.log("user password updated");
-  sendToken(res, user);
+  // sendToken(res, user);
 
   res.status(200).json({
     // user,

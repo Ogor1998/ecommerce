@@ -37,7 +37,7 @@ const statusTabs = [
   { value: "paid", label: "Paid/Unfulfilled" },
   { value: "shipped", label: "Shipped" },
   { value: "delivered", label: "Delivered" },
-  { value: "pending", label: "Pending/Failed" },
+  { value: "processing", label: "Processing" },
 ];
 
 const sortOptions = [
