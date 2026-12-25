@@ -403,6 +403,15 @@ module.exports.updateOrderStatus = async (req, res) => {
       message: "Order not paid yet",
     });
   }
+
+  await Order.updateMany(
+    {
+      paymentStatus: "pending",
+      createdAt: { $lt: new Date(Date.now() - 60 * 60 * 1000) },
+    },
+    { $set: { paymentStatus: "cancelled", status: "cancelled" } },
+  );
+
   order.status = status;
   await order.save();
 

@@ -22,11 +22,13 @@ const { catchAsync } = require("./utils/catchAsync");
 const User = require("./models/User");
 const { paystackWebhook } = require("./webhooks/PayStack");
 const { globalLimiter } = require("./middleware/rateLimiter");
+const { startOrderExpiry } = require("./utils/expireOrders");
 
 mongoose
   .connect(process.env.DB_URL)
   .then(() => {
     console.log(`Mongo connection active `);
+    startOrderExpiry();
   })
   .catch((err) => {
     console.log(`Mongo failed because`, err);
