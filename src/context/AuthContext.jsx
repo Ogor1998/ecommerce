@@ -36,10 +36,6 @@ export function AuthProvider({ children }) {
     } catch (err) {
       setIsLoggedIn(false);
       setCurrentUser(null);
-      setMessage({
-        text: err?.response?.data?.message,
-        severity: "error",
-      });
     }
   };
 

@@ -230,6 +230,11 @@ module.exports.updateProduct = async (req, res) => {
 module.exports.softDeleteProduct = async (req, res) => {
   const { id } = req.params;
   const product = await Product.findById(id);
+  if (!product) {
+    return res.status(404).json({
+      message: "Product does not exist",
+    });
+  }
   product.isActive = !product.isActive;
   await product.save();
   console.log(product);

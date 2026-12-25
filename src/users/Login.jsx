@@ -64,9 +64,6 @@ export default function Login() {
     setSearchParams({}, { replace: true });
   }, []);
 
-  const minutes = Math.floor(timerleft / (1000 * 60));
-  const seconds = Math.floor((timerleft % (1000 * 60)) / 1000);
-  const timeDisplay = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
@@ -93,7 +90,7 @@ export default function Login() {
             text: "Could not verify your session, please try again",
             severity: "error",
           });
-          return;
+          return null;
         }
 
         const from =
@@ -109,23 +106,10 @@ export default function Login() {
         });
       }
     } catch (err) {
-      const status = err.response?.status;
-
-      if (status === 401 || status === 400) {
-        setTriesCount((prev) => Math.max(0, prev - 1));
-
-        setMessage({
-          text: err.response?.data?.message || "Invalid username or password",
-          severity: "error",
-        });
-      } else {
-        setMessage({
-          text: err?.response?.data?.message,
-          severity: "error",
-        });
-      }
-
-      console.error(err);
+      setMessage({
+        text: err?.response?.data?.message,
+        severity: "error",
+      });
     }
   };
   return (
@@ -193,23 +177,9 @@ export default function Login() {
           errors={errors}
           handleChange={handleChange}
         />
-        <Button
-          type="submit"
-          variant="contained"
-          disabled={triesCount === 0 ? true : false}
-          fullWidth
-        >
+        <Button type="submit" variant="contained" fullWidth>
           Login
         </Button>
-        {triesCount < 5 && (
-          <Typography sx={{ fontSize: "1.7rem" }}>
-            You have <strong style={{ color: "red" }}>{triesCount}</strong>{" "}
-            tries left{" "}
-          </Typography>
-        )}
-        {triesCount === 0 && (
-          <Typography>Try again in {timeDisplay}</Typography>
-        )}
 
         <Typography variant="h6" sx={{ fontSize: "1.4rem" }} gutterBottom>
           Don't have an account?{" "}

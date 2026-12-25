@@ -3,7 +3,7 @@ const Order = require("../models/Order");
 const User = require("../models/User");
 const crypto = require("crypto");
 const AppError = require("../utils/AppError");
-const { markOrderPaid } = require("../webhooks/PayStack");
+const { markOrderPaid, paystackWebhook } = require("../webhooks/PayStack");
 const Product = require("../models/Product");
 const { buildContinuousSeries } = require("../utils/buildContinuousSeries");
 const mongoose = require("mongoose");
@@ -22,7 +22,7 @@ module.exports.checkout = async (req, res) => {
   const reference = `ORD-${crypto.randomBytes(8).toString("hex")}`;
 
   const items = cart.items.map((i) => {
-    if (!i.product.isActive || i.product.stock < i.quantity || !i.product) {
+    if (!i.product || !i.product.isActive || i.product.stock < i.quantity) {
       throw new AppError(`${i.product.name} is not available`, 409);
     }
     return {
@@ -46,37 +46,61 @@ module.exports.checkout = async (req, res) => {
     });
   }
 
+  const cutoff = new Date(Date.now() - 60 * 60 * 1000);
+
+  // 1. Reuse an open, recent order for the same user and total
+  const existing = await Order.findOne({
+    user: user._id,
+    paymentStatus: "pending",
+    totalAmount,
+    createdAt: { $gte: cutoff },
+    authorizationUrl: { $exists: true },
+  });
+
+  if (existing) {
+    return res.json({
+      authorizationUrl: existing.authorizationUrl,
+      reference: existing.paymentReference,
+    });
+  }
+
+  // 2. Otherwise create a new order
   const order = await Order.create({
     user: user._id,
-    items: items,
-    totalAmount: totalAmount,
+    items,
+    totalAmount,
     status: "processing",
     shippingAddress: defaultAddress,
     paymentReference: reference,
     paymentStatus: "pending",
   });
-
   const amountInKobo = Math.round(totalAmount * 100);
-  const resp = await fetch("https://api.paystack.co/transaction/initialize", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      email: user.email,
-      amount: amountInKobo, // kobo
-      reference,
-      callback_url: `${process.env.CLIENT_URL}/orders/success`,
-      metadata: { orderId: order._id },
-    }),
-  });
-  const data = await resp.json();
-  if (!data.status) {
-    order.paymentStatus = "failed";
-    await order.save();
-    throw new AppError(data.message || "Could not start payment", 502);
+  let data;
+  try {
+    const resp = await fetch("https://api.paystack.co/transaction/initialize", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email: user.email,
+        amount: amountInKobo, // kobo
+        reference,
+        callback_url: `${process.env.CLIENT_URL}/orders/success`,
+        metadata: { orderId: order._id },
+      }),
+    });
+    data = await resp.json();
+  } catch (err) {
+    if (newOrder.paymentStatus === "failed") {
+      await newOrder.save();
+      throw new AppError("Could not start payment, please try again", 502);
+    }
   }
+  order.authorizationUrl = data.data.authorization_url;
+  await order.save();
+
   res.json({ authorizationUrl: data.data.authorization_url, reference });
 };
 
@@ -280,14 +304,21 @@ module.exports.getOverviewStats = async (req, res) => {
         },
       ]),
       Order.countDocuments(dateFilter),
-      Order.countDocuments({ ...dateFilter, status: "shipped" }),
+      Order.countDocuments({
+        ...dateFilter,
+        paymentStatus: ["succeeded"],
+        status: "shipped",
+      }),
       Order.countDocuments({
         ...dateFilter,
         status: { $in: ["refunded", "cancelled"] },
       }),
       Order.countDocuments({
         ...dateFilter,
-        status: { $in: ["paid", "pending", "processing"] },
+        $or: [
+          { status: { $in: ["paid", "pending", "processing"] } },
+          { paymentStatus: ["succeeded"] },
+        ],
       }),
       // Current inventory snapshot (not date-filtered)
       Product.countDocuments({ stock: { $gt: 0, $lt: 10 } }),
@@ -296,7 +327,7 @@ module.exports.getOverviewStats = async (req, res) => {
         .limit(5),
       User.countDocuments({ role: "customer" }),
       User.countDocuments({ role: "customer", ...dateFilter }),
-      Order.find(dateFilter)
+      Order.find({ dateFilter, paymentStatus: "succeeded" })
         .sort({ createdAt: -1 })
         .limit(5)
         .populate("user", "firstname lastname email")
@@ -366,6 +397,12 @@ module.exports.updateOrderStatus = async (req, res) => {
       message: "Order not found",
     });
   }
+
+  if (order.paymentStatus !== "succeeded") {
+    return res.status(409).json({
+      message: "Order not paid yet",
+    });
+  }
   order.status = status;
   await order.save();
 
@@ -401,10 +438,7 @@ module.exports.updateBulkOrderStatusAsShipped = async (req, res) => {
 };
 module.exports.updateBulkAllOrderStatus = async (req, res) => {
   try {
-    console.log("gets here");
     const { selectedIds, status } = req.body;
-    console.log("gets status", status);
-    console.log("gets selectedId", selectedIds);
 
     const ALLOWED_STATUSES = [
       "paid",
@@ -443,11 +477,9 @@ module.exports.updateBulkAllOrderStatus = async (req, res) => {
       message: `Successfully updated ${result.modifiedCount} order(s) to ${status}.`,
       modifiedCount: result.modifiedCount,
     });
-  } catch (err) {
-    console.error("Bulk update error:", err);
+  } catch {
     res.status(500).json({
       message: "Failed to update order statuses.",
-      error: err.message,
     });
   }
 };

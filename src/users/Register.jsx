@@ -34,7 +34,7 @@ const initialForm = {
 export default function Register() {
   const navigate = useNavigate();
   const { message, setMessage } = useNotification();
-  const { setCurrentUser, setIsLoggedIn, refreshUser } = useAuth();
+  const { refreshUser } = useAuth();
 
   const [formData, setFormData] = useState(initialForm);
   const [errors, setErrors] = useState({});
@@ -102,7 +102,7 @@ export default function Register() {
           text: "Could not verify your session, please try again",
           severity: "error",
         });
-        return;
+        return null;
       }
       setMessage({
         text: res.data.message || "Account created",

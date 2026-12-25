@@ -21,6 +21,7 @@ const { isLoggedIn } = require("./middleware/auth");
 const { catchAsync } = require("./utils/catchAsync");
 const User = require("./models/User");
 const { paystackWebhook } = require("./webhooks/PayStack");
+const { globalLimiter } = require("./middleware/rateLimiter");
 
 mongoose
   .connect(process.env.DB_URL)
@@ -61,6 +62,8 @@ const cleanPayload = (obj) => {
     }
   }
 };
+
+app.use(globalLimiter);
 
 app.use((req, res, next) => {
   cleanPayload(req.body);

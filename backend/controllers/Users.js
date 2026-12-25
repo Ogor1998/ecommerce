@@ -1,8 +1,8 @@
 const User = require("../models/User");
 const bcrypt = require("bcrypt");
 const { sendToken } = require("../utils/setAuthToken");
-const { isLoggedIn } = require("../middleware/auth");
 const { safeUser } = require("../utils/safeUser");
+const { uploadToCloudinary } = require("../cloudinary");
 
 module.exports.register = async (req, res) => {
   const { firstname, lastname, username, email, password } = req.body;
@@ -135,7 +135,7 @@ module.exports.deleteAccount = async (req, res) => {
   }
   const isValid = await bcrypt.compare(password, user.password);
   if (!isValid) {
-    return res.status(401).json({ message: "Incorrect password" });
+    return res.status(400).json({ message: "Incorrect password" });
   }
 
   // await User.findByIdAndDelete(req.user.userId);
