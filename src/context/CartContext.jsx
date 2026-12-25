@@ -85,9 +85,16 @@ export function CartProvider({ children }) {
       if (res.data?.updatedCart?.items) {
         setCart(res.data.updatedCart.items.filter((i) => i?.product));
       }
+      setMessage({
+        text: res.data?.message,
+        severity: "success",
+      });
     } catch (err) {
       setCart(snapshot);
-      console.error("Failed to increment:", err);
+      setMessage({
+        text: err?.response?.data?.message,
+        severity: "error",
+      });
     }
   };
 

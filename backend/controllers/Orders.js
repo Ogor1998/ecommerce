@@ -22,7 +22,7 @@ module.exports.checkout = async (req, res) => {
   const reference = `ORD-${crypto.randomBytes(8).toString("hex")}`;
 
   const items = cart.items.map((i) => {
-    if (!i.product.isActive || i.product.stock < i.quantity) {
+    if (!i.product.isActive || i.product.stock < i.quantity || !i.product) {
       throw new AppError(`${i.product.name} is not available`, 409);
     }
     return {
@@ -293,7 +293,6 @@ module.exports.getOverviewStats = async (req, res) => {
       Product.countDocuments({ stock: { $gt: 0, $lt: 10 } }),
       Product.find({ stock: { $gt: 0, $lt: 10 } })
         .sort({ _id: 1 })
-        .skip(5)
         .limit(5),
       User.countDocuments({ role: "customer" }),
       User.countDocuments({ role: "customer", ...dateFilter }),

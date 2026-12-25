@@ -75,9 +75,9 @@ const SecuritySettings = () => {
 
   const handleDisabled = () => {
     if (
-      (formData.newPassword &&
-        formData.oldPassword &&
-        formData.confirmNewPassword) === ""
+      !formData.newPassword ||
+      !formData.oldPassword ||
+      !formData.confirmNewPassword
     ) {
       return true;
     }

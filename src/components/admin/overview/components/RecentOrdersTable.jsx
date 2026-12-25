@@ -118,7 +118,12 @@ const RecentOrdersTable = () => {
                   key={order._id}
                   hover
                   role="checkbox"
-                  sx={{ "&:last-child td, &:last-child th": { border: 0 } }}
+                  sx={{
+                    "&:last-child td, &:last-child th": { border: 0 },
+                    textDecoration: "none",
+                  }}
+                  component={RouterLink}
+                  to="/admin/orders"
                 >
                   <TableCell>
                     <Stack direction="row" spacing={1.5} alignItems="center">
@@ -201,7 +206,7 @@ const RecentOrdersTable = () => {
                   </TableCell>
 
                   <TableCell align="right">
-                    <IconButton component={RouterLink} to={``}>
+                    <IconButton component={RouterLink} to="/admin/orders">
                       <ArrowForwardIosIcon
                         sx={{ color: "#9CA3AF", width: "12px", height: "12px" }}
                       />

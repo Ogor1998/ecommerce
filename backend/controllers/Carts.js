@@ -1,6 +1,5 @@
 const Cart = require("../models/Cart");
 const Product = require("../models/Product");
-const { listeners } = require("../models/User");
 
 module.exports.addTocart = async (req, res) => {
   const { productId } = req.params;
@@ -13,13 +12,13 @@ module.exports.addTocart = async (req, res) => {
     });
   }
 
-  if (product.stock < 0) {
-    return res.status(404).json({
+  if (product.stock <= 0) {
+    return res.status(409).json({
       message: "Product out of stock",
     });
   }
   if (!product.isActive) {
-    return res.status(404).json({
+    return res.status(409).json({
       message: "Product not currently available",
     });
   }
@@ -39,8 +38,19 @@ module.exports.addTocart = async (req, res) => {
     const existingItem = cart.items.find(
       (item) => item.product.toString() === productId,
     );
+
+    const currentQty = existingItem?.quantity || 0;
+
+    if (currentQty + quantity > product.stock) {
+      return res.status(409).json({
+        message:
+          product.stock === 0
+            ? "Product out of stock"
+            : `Only ${product.stock} in stock, you already have ${currentQty} in your cart`,
+      });
+    }
     if (existingItem) {
-      existingItem.quantity = (existingItem.quantity || 0) + quantity;
+      existingItem.quantity = currentQty + quantity;
     } else {
       cart.items.push({ product: productId, quantity });
     }
@@ -66,17 +76,17 @@ module.exports.updateQuantity = async (req, res) => {
   }
 
   const quantityNum = Number(quantity);
-  if (!quantityNum) {
-    return res.status(400).json({ message: "Quantity must be a number" });
-  }
-  if (quantityNum < 0) {
-    return res.status(400).json({ message: "Quantity must be at least 1" });
+
+  if (!Number.isInteger(quantityNum) || quantityNum < 1) {
+    return res
+      .status(400)
+      .json({ message: "Quantity must be a whole number of at least 1" });
   }
 
   if (quantityNum > product.stock) {
-    return res
-      .status(400)
-      .json({ message: "Quantity cannot be greater than stock" });
+    return res.status(400).json({
+      message: `Quantity higher than stock, Only ${product.stock} left`,
+    });
   }
   const updatedCart = await Cart.findOneAndUpdate(
     { user: req.user.userId, "items.product": productId },
@@ -111,7 +121,6 @@ module.exports.deleteFromCart = async (req, res) => {
     message: "Item removed this cart",
     cart,
   });
-  console.log("item removed");
 };
 
 module.exports.userCart = async (req, res) => {

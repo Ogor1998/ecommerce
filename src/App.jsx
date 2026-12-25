@@ -10,7 +10,7 @@ import AlertBox from "./components/common/AlertBox";
 import Show from "./pages/Show";
 import NavBar from "./components/navigation/NavBar";
 import Profile from "./pages/Profile/Profile";
-import ProfileDrawer from "./components/common/ProfileDrawer";
+import ProfileDrawer from "./pages/Profile/components/ProfileDrawer";
 import AdminDrawer from "./components/admin/layout/AdminDrawer";
 import SavedAddresses from "./components/address/SavedAddresses";
 import AdminOverview from "./components/admin/overview/AdminOverview";

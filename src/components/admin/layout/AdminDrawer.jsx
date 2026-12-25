@@ -219,7 +219,7 @@ export default function AdminDrawer() {
           <ListItem disablePadding sx={{ display: "block" }}>
             <ListItemButton
               component={NavLink}
-              to="/products/shop"
+              to="/shop"
               sx={{
                 minHeight: 48,
                 px: 2.5,

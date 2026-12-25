@@ -96,7 +96,7 @@ module.exports.changePassword = async (req, res) => {
 
   const isMatch = await bcrypt.compare(oldPassword, user.password);
   if (!isMatch) {
-    return res.status(401).json({
+    return res.status(400).json({
       message: "Incorrect Password",
     });
   }
@@ -105,10 +105,10 @@ module.exports.changePassword = async (req, res) => {
 
   await user.save();
 
-  res.clearCookie("token");
+  // res.clearCookie("token");
 
   console.log("user password updated");
-  // sendToken(res, user);
+  sendToken(res, user);
 
   res.status(200).json({
     // user,

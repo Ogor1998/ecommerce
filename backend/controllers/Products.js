@@ -120,7 +120,7 @@ module.exports.createProduct = async (req, res) => {
   const { name, slug, category, price, description, stock, isActive } =
     req.body;
 
-  if (price < 0) {
+  if (price !== undefined && price < 0) {
     return res.status(400).json({
       message: "Price must be greater than zero",
     });

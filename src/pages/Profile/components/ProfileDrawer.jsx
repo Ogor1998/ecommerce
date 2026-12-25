@@ -20,6 +20,7 @@ import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import LogoutIcon from "@mui/icons-material/Logout";
 import BookmarkIcon from "@mui/icons-material/Bookmark";
+import LogoutDialog from "./LogoutDialog";
 
 const drawerWidth = 240;
 
@@ -122,6 +123,15 @@ const menuItems = [
 export default function ProfileDrawer({ onLogout }) {
   const [open, setOpen] = React.useState(true);
   const location = useLocation();
+  const [openLogout, setOpenLogout] = React.useState(false);
+
+  const handleClickOpen = () => {
+    setOpenLogout(true);
+  };
+
+  const handleClose = () => {
+    setOpenLogout(false);
+  };
 
   return (
     <Box sx={{ display: "flex", minHeight: "calc(100vh - 72px)" }}>
@@ -185,7 +195,7 @@ export default function ProfileDrawer({ onLogout }) {
         <List>
           <ListItem disablePadding sx={{ display: "block" }}>
             <ListItemButton
-              onClick={onLogout}
+              onClick={handleClickOpen}
               sx={{
                 minHeight: 48,
                 px: 2.5,
@@ -223,6 +233,8 @@ export default function ProfileDrawer({ onLogout }) {
       >
         <Outlet />
       </Box>
+
+      <LogoutDialog openLogout={openLogout} handleClose={handleClose} />
     </Box>
   );
 }

@@ -7,11 +7,11 @@ export const statusTabs = [
 ];
 
 export const sortOptions = [
-  { value: "-spent_desc", label: "Highest Total Spent" },
+  { value: "spent_desc", label: "Highest Total Spent" },
   { value: "spent_asc", label: "Lowest Total Spent" },
   { value: "recent_order", label: "Most Recent Order" },
-  { value: "-ordersCount", label: "Most Orders" },
+  { value: "orders_desc", label: "Most Orders" },
   { value: "newest", label: "Newest Signups" },
   { value: "oldest", label: "Oldest Customers" },
-  { value: "name", label: "Name (A–Z)" },
+  { value: "name_asc", label: "Name (A–Z)" },
 ];

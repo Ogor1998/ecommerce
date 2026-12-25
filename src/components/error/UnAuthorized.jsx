@@ -2,9 +2,13 @@ import { Paper, Box, Typography, Button, Stack } from "@mui/material";
 import React from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Link as RouterLink } from "react-router-dom";
-import LockOpenIcon from "@mui/icons-material/LockOpen";
+import LockOutlined from "@mui/icons-material/LockOutlined";
+import { useAuth } from "../../context/AuthContext";
+import { useProfile } from "../../context/ProfileContext";
 
 export default function UnAuthorized() {
+  //   const { profile } = useProfile();
+  const { currentUser } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   // Fallback values ensure the page won't crash if someone visits /error directly
@@ -54,7 +58,7 @@ export default function UnAuthorized() {
             borderRadius: "12px",
           }}
         >
-          <LockOpenIcon />
+          <LockOutlined />
         </Box>
         <Typography
           variant="body1"
@@ -81,6 +85,30 @@ export default function UnAuthorized() {
           </Button>
           <Button onClick={handleGoBack} variant="outlined">
             Go Back
+          </Button>
+        </Stack>
+        <Stack
+          sx={{
+            display: "flex",
+            gap: "10px",
+            flexDirection: "row",
+            alignItems: "center",
+          }}
+        >
+          <Typography variant="body1" sx={{ color: "#6B7280" }}>
+            Signed In as {currentUser?.email}
+          </Typography>
+          <Button
+            component={RouterLink}
+            to={`/login`}
+            variant="text"
+            sx={{
+              borderBottom: "1px solid #000",
+              borderRadius: "0",
+              padding: 0,
+            }}
+          >
+            Switch Accounts
           </Button>
         </Stack>
       </Paper>
