@@ -122,8 +122,6 @@ const RecentOrdersTable = () => {
                     "&:last-child td, &:last-child th": { border: 0 },
                     textDecoration: "none",
                   }}
-                  component={RouterLink}
-                  to="/admin/orders"
                 >
                   <TableCell>
                     <Stack direction="row" spacing={1.5} alignItems="center">

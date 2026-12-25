@@ -25,28 +25,30 @@ export function AuthProvider({ children }) {
     setIsLoggedIn(false);
     setCurrentUser(null);
   };
-  useEffect(() => {
-    const checkAuth = async () => {
-      setLoading(true);
-      try {
-        const res = await userCheckAuth();
-        if (res.data.isLoggedIn) {
-          console.log("CHECK AUTH RESPONSE:", res.data);
-          setIsLoggedIn(true);
-          setCurrentUser(res.data.user);
-        } else {
-          setIsLoggedIn(false);
-          setCurrentUser(null);
-        }
-      } catch {
-        setIsLoggedIn(false);
-        setCurrentUser(null);
-      } finally {
-        setLoading(false);
-      }
-    };
 
-    checkAuth();
+  const refreshUser = async () => {
+    try {
+      const res = await userCheckAuth();
+      const user = res.data.isLoggedIn ? res.data.user : null;
+      setIsLoggedIn(Boolean(user));
+      setCurrentUser(user);
+      return user;
+    } catch (err) {
+      setIsLoggedIn(false);
+      setCurrentUser(null);
+      setMessage({
+        text: err?.response?.data?.message,
+        severity: "error",
+      });
+    }
+  };
+
+  useEffect(() => {
+    (async () => {
+      setLoading(true);
+      await refreshUser();
+      setLoading(false);
+    })();
   }, []);
 
   return (
@@ -58,6 +60,7 @@ export function AuthProvider({ children }) {
         setCurrentUser,
         logout,
         loading,
+        refreshUser,
       }}
     >
       {children}

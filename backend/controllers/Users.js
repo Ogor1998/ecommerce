@@ -2,15 +2,23 @@ const User = require("../models/User");
 const bcrypt = require("bcrypt");
 const { sendToken } = require("../utils/setAuthToken");
 const { isLoggedIn } = require("../middleware/auth");
+const { safeUser } = require("../utils/safeUser");
 
 module.exports.register = async (req, res) => {
   const { firstname, lastname, username, email, password } = req.body;
   const hashedPassword = await bcrypt.hash(password, 10);
+
+  let image;
+  if (req.file) {
+    const result = await uploadToCloudinary(req.file.buffer, req.file.mimetype);
+    image = result.secure_url;
+  }
   const user = new User({
     firstname,
     lastname,
     username,
     email,
+    image,
     password: hashedPassword,
     role: "customer",
   });
@@ -18,12 +26,11 @@ module.exports.register = async (req, res) => {
   await user.save();
 
   sendToken(res, user);
-  const { password: _pw, ...safeUser } = user.toObject();
 
   res.json({
     message: "User Registered Successfully",
     isLoggedIn: true,
-    user: safeUser,
+    user: safeUser(user),
   });
 };
 
@@ -61,10 +68,7 @@ module.exports.login = async (req, res) => {
   res.json({
     message: "Logged in successfully",
     isLoggedIn: true,
-    user: {
-      _id: user._id,
-      username: user.username,
-    },
+    user: safeUser(user),
   });
 };
 
@@ -114,10 +118,7 @@ module.exports.changePassword = async (req, res) => {
     // user,
     message: "You updated your password",
     isLoggedIn: true,
-    user: {
-      _id: user._id,
-      username: user.username,
-    },
+    user: safeUser(user),
   });
 };
 
@@ -147,38 +148,3 @@ module.exports.deleteAccount = async (req, res) => {
     isLoggedIn: false,
   });
 };
-
-// module.exports.deleteAccount = async (req, res) => {
-//   try {
-//     const { password } = req.body;
-
-//     if (!password) {
-//       return res.status(400).json({ message: "Password is required" });
-//     }
-
-//     const user = await User.findById(req.user.userId);
-//     if (!user) {
-//       return res.status(404).json({ message: "User not found" });
-//     }
-
-//     // 1. Add 'await' so it evaluates to a boolean, not a Promise object
-//     const isValid = await bcrypt.compare(password, user.password);
-
-//     // 2. Return an error if the password does not match
-//     if (!isValid) {
-//       return res.status(401).json({ message: "Incorrect password" });
-//     }
-
-//     // 3. Explicitly set to false instead of toggling
-//     user.active = false;
-//     await user.save();
-
-//     return res.status(200).json({
-//       message: "You deleted your account",
-//       isLoggedIn: false,
-//     });
-//   } catch (error) {
-//     console.error("Delete account error:", error);
-//     return res.status(500).json({ message: "Server error" });
-//   }
-// };

@@ -15,7 +15,7 @@ import { login } from "../api/users";
 
 export default function Login() {
   const { setMessage, message } = useNotification();
-  const { setCurrentUser, setIsLoggedIn, currentUser } = useAuth();
+  const { refreshUser } = useAuth();
   const [triesCount, setTriesCount] = useState(5);
   const [timerleft, setTimerLeft] = useState(5 * 60 * 1000);
   const location = useLocation();
@@ -87,14 +87,20 @@ export default function Login() {
     try {
       const res = await login(formData);
       if (res.data?.isLoggedIn || res.data?.user) {
-        setIsLoggedIn(true);
-        setCurrentUser(res.data.user);
-        const from = location.state?.from?.pathname || "/shop";
-        setMessage({
-          text: "Welcome back!",
-          severity: "success",
-        });
+        const user = await refreshUser();
+        if (!user) {
+          setMessage({
+            text: "Could not verify your session, please try again",
+            severity: "error",
+          });
+          return;
+        }
 
+        const from =
+          location.state?.from?.pathname ||
+          (user.role === "admin" ? "/admin" : "/shop");
+
+        setMessage({ text: "Welcome back!", severity: "success" });
         navigate(from, { replace: true });
       } else {
         setMessage({

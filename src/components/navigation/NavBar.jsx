@@ -57,7 +57,7 @@ const Navbar = () => {
 
   // Total unit count across all items in cart
   const totalCount = Array.isArray(cart)
-    ? cart.reduce((sum, item) => sum + (item.quantity || 0), 0)
+    ? cart?.reduce((sum, item) => sum + (item.quantity || 0), 0)
     : 0;
 
   const handleSearchSubmit = (e) => {

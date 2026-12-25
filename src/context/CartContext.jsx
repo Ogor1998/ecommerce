@@ -150,6 +150,10 @@ export function CartProvider({ children }) {
     fetchCart();
   }, [isLoggedIn]);
 
+  useEffect(() => {
+    if (!isLoggedIn) setCart([]);
+  }, [isLoggedIn]);
+
   // console.log('this is productItem', productItem)
 
   return (

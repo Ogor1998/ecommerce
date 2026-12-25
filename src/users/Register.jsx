@@ -34,7 +34,7 @@ const initialForm = {
 export default function Register() {
   const navigate = useNavigate();
   const { message, setMessage } = useNotification();
-  const { setCurrentUser, setIsLoggedIn } = useAuth();
+  const { setCurrentUser, setIsLoggedIn, refreshUser } = useAuth();
 
   const [formData, setFormData] = useState(initialForm);
   const [errors, setErrors] = useState({});
@@ -96,13 +96,19 @@ export default function Register() {
     setSubmitting(true);
     try {
       const res = await register(form);
-      setCurrentUser(res.data.user);
-      setIsLoggedIn(true);
+      const user = await refreshUser();
+      if (!user) {
+        setMessage({
+          text: "Could not verify your session, please try again",
+          severity: "error",
+        });
+        return;
+      }
       setMessage({
         text: res.data.message || "Account created",
-        severity: "success",
+        severity: "info",
       });
-      navigate("/products");
+      navigate("/shop");
     } catch (err) {
       setMessage({
         text: err.response?.data?.message || "Registration failed",
