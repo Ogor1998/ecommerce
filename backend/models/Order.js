@@ -34,6 +34,7 @@ const orderSchema = new Schema({
   paymentReference: { type: String, unique: true, sparse: true },
   paidAt: { type: Date },
   createdAt: { type: Date, default: Date.now },
+  authorizationUrl: String,
 });
 
 module.exports = mongoose.model("Order", orderSchema);

@@ -23,7 +23,10 @@ module.exports.checkout = async (req, res) => {
 
   const items = cart.items.map((i) => {
     if (!i.product || !i.product.isActive || i.product.stock < i.quantity) {
-      throw new AppError(`${i.product.name} is not available`, 409);
+      throw new AppError(
+        `${i.product?.name || "An item in your cart"} is not available`,
+        409,
+      );
     }
     return {
       product: i.product._id,
@@ -93,8 +96,8 @@ module.exports.checkout = async (req, res) => {
     });
     data = await resp.json();
   } catch (err) {
-    if (newOrder.paymentStatus === "failed") {
-      await newOrder.save();
+    if (order.paymentStatus === "failed") {
+      await order.save();
       throw new AppError("Could not start payment, please try again", 502);
     }
   }
@@ -306,7 +309,7 @@ module.exports.getOverviewStats = async (req, res) => {
       Order.countDocuments(dateFilter),
       Order.countDocuments({
         ...dateFilter,
-        paymentStatus: ["succeeded"],
+        paymentStatus: { $in: ["succeeded", "refunded"] },
         status: "shipped",
       }),
       Order.countDocuments({
@@ -315,10 +318,8 @@ module.exports.getOverviewStats = async (req, res) => {
       }),
       Order.countDocuments({
         ...dateFilter,
-        $or: [
-          { status: { $in: ["paid", "pending", "processing"] } },
-          { paymentStatus: ["succeeded"] },
-        ],
+        paymentStatus: "succeeded",
+        status: "paid",
       }),
       // Current inventory snapshot (not date-filtered)
       Product.countDocuments({ stock: { $gt: 0, $lt: 10 } }),
@@ -327,7 +328,7 @@ module.exports.getOverviewStats = async (req, res) => {
         .limit(5),
       User.countDocuments({ role: "customer" }),
       User.countDocuments({ role: "customer", ...dateFilter }),
-      Order.find({ dateFilter, paymentStatus: "succeeded" })
+      Order.find(dateFilter)
         .sort({ createdAt: -1 })
         .limit(5)
         .populate("user", "firstname lastname email")
@@ -403,14 +404,6 @@ module.exports.updateOrderStatus = async (req, res) => {
       message: "Order not paid yet",
     });
   }
-
-  await Order.updateMany(
-    {
-      paymentStatus: "pending",
-      createdAt: { $lt: new Date(Date.now() - 60 * 60 * 1000) },
-    },
-    { $set: { paymentStatus: "cancelled", status: "cancelled" } },
-  );
 
   order.status = status;
   await order.save();
