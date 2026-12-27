@@ -49,8 +49,6 @@ const sortOptions = [
   { value: "name", label: "Name: A to Z" },
 ];
 
-const PAGE_SIZE = 10;
-
 const AdminOrders = () => {
   const [open, setOpen] = useState(false);
   const {
@@ -62,10 +60,12 @@ const AdminOrders = () => {
     status,
     q,
     updateParams,
+    totalPages,
+    loading,
+    page,
   } = useAdmin();
   const [seletedOrder, setSelectedOrder] = useState({});
-  // const [orders, setOrders] = useState([]);
-  // const [orderNumbers, setOrderNumbers] = useState({});
+
   const toggleDrawer = (order, newOpen) => () => {
     setOpen(newOpen);
     setSelectedOrder(order);
@@ -73,15 +73,7 @@ const AdminOrders = () => {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const { setMessage } = useNotification();
-  // URL-synced filters & pagination
-  // const status = searchParams.get("status") || "all";
-  //  const category = searchParams.get("category") || "";
   const sort = searchParams.get("sort") || "-createdAt";
-  const page = Number(searchParams.get("page")) || 1;
-  // const q = searchParams.get("q") || "";
-  // const [searchInput, setSearchInput] = useState(q);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(false);
 
   // 1. State to store the array of selected order IDs
   const [selectedOrderIds, setSelectedOrderIds] = useState([]);

@@ -30,7 +30,7 @@ export function AdminProvider({ children }) {
 
   const [orderNumbers, setOrderNumbers] = useState({});
 
-  const PAGE_SIZE = 10;
+  const PAGE_SIZE = 5;
 
   const updateParams = (changes, resetPage = true) => {
     const next = new URLSearchParams(searchParams);
@@ -134,6 +134,7 @@ export function AdminProvider({ children }) {
         setLoading,
         searchInput,
         setSearchInput,
+        page,
         totalPages,
         orderNumbers,
         dateRange,
