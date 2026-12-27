@@ -38,6 +38,7 @@ const statusTabs = [
   { value: "shipped", label: "Shipped" },
   { value: "delivered", label: "Delivered" },
   { value: "processing", label: "Processing" },
+  { value: "unpaid", label: "Unpaid/Failed" },
 ];
 
 const sortOptions = [

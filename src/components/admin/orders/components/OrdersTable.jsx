@@ -24,6 +24,7 @@ import { useNotification } from "../../../../context/NotificationContext";
 import FulfillmentStatusDropdown from "./FulfillmentStatusDropdown";
 import { adminUpdateOrderStatus } from "../../../../api/admin";
 import OrderRowActionsMenu from "./OrderRowActionsMenu";
+import FulfillmentStatusBadge from "./FulfillmentStatusBadge";
 
 const OrdersTable = ({
   orders = [],
@@ -297,11 +298,15 @@ const OrdersTable = ({
                   </TableCell>
 
                   <TableCell align="right">
-                    <FulfillmentStatusDropdown
-                      orderId={order._id}
-                      status={order.status}
-                      onStatusChange={onStatusChange}
-                    />
+                    {order.paymentStatus !== "succeeded" ? (
+                      <FulfillmentStatusBadge status={order.paymentStatus} />
+                    ) : (
+                      <FulfillmentStatusDropdown
+                        orderId={order._id}
+                        status={order.status}
+                        onStatusChange={onStatusChange}
+                      />
+                    )}
                   </TableCell>
 
                   <TableCell align="right">

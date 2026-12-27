@@ -95,11 +95,12 @@ module.exports.checkout = async (req, res) => {
       }),
     });
     data = await resp.json();
+    if (!resp.ok || !data.status)
+      throw new Error(data.message || "Paystack error");
   } catch (err) {
-    if (order.paymentStatus === "failed") {
-      await order.save();
-      throw new AppError("Could not start payment, please try again", 502);
-    }
+    order.paymentStatus === "failed";
+    await order.save();
+    throw new AppError("Could not start payment, please try again", 502);
   }
   order.authorizationUrl = data.data.authorization_url;
   await order.save();
@@ -212,10 +213,16 @@ module.exports.allOrders = async (req, res) => {
       "shipped",
       "delivered",
       "cancelled",
+      "unpaid",
     ];
 
-    if (status && status !== "all" && allowedStatuses.includes(status)) {
-      filter.status = status;
+    if (status === "unpaid") {
+      filter.paymentStatus = { $in: ["pending", "failed", "cancelled"] };
+    } else {
+      filter.paymentStatus = { $in: ["succeeded", "refunded"] };
+      if (status && status !== "all" && allowedStatuses.includes(status)) {
+        filter.status = status;
+      }
     }
 
     const [orders, total] = await Promise.all([
@@ -306,7 +313,10 @@ module.exports.getOverviewStats = async (req, res) => {
           },
         },
       ]),
-      Order.countDocuments(dateFilter),
+      Order.countDocuments({
+        ...dateFilter,
+        paymentStatus: { $in: ["succeeded", "refunded"] },
+      }),
       Order.countDocuments({
         ...dateFilter,
         paymentStatus: { $in: ["succeeded", "refunded"] },
@@ -328,7 +338,7 @@ module.exports.getOverviewStats = async (req, res) => {
         .limit(5),
       User.countDocuments({ role: "customer" }),
       User.countDocuments({ role: "customer", ...dateFilter }),
-      Order.find(dateFilter)
+      Order.find({ ...dateFilter, paymentStatus: "succeeded" })
         .sort({ createdAt: -1 })
         .limit(5)
         .populate("user", "firstname lastname email")

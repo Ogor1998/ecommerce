@@ -25,6 +25,7 @@ const { globalLimiter } = require("./middleware/rateLimter");
 const helmet = require("helmet");
 
 const { startOrderExpiry } = require("./utils/expiredOrders");
+app.use(helmet());
 
 mongoose
   .connect(process.env.DB_URL)
@@ -54,9 +55,6 @@ app.use(
   }),
 );
 app.use(express.urlencoded({ extended: true }));
-app.use(helmet());
-
-app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
 
 app.post("/webhooks/paystack", catchAsync(paystackWebhook));
 const cleanPayload = (obj) => {

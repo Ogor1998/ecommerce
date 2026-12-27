@@ -40,13 +40,13 @@ const markOrderPaid = async (data) => {
       { _id: item.product, stock: { $gte: item.quantity } },
       { $inc: { stock: -item.quantity } },
     );
-  }
 
-  if (claimed.modifiedCount === 0) {
-    console.error("Oversold item on order", claimed._id, item.product);
+    if (claimed.modifiedCount === 0) {
+      console.error("Oversold item on order", claimed._id, item.product);
+    }
   }
   // Clear user's cart
-  await Cart.updateOne({ user: order.user }, { $set: { items: [] } });
+  await Cart.updateOne({ user: claimed.user }, { $set: { items: [] } });
 };
 
 module.exports.markOrderPaid = markOrderPaid;
