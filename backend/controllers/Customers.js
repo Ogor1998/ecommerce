@@ -79,7 +79,6 @@ module.exports.customerStats = async (req, res) => {
             let: { userId: "$_id" },
             localField: "_id",
             foreignField: "user", // Change to "userId" or "customer" if named differently in Order.js
-            as: "allOrders",
             pipeline: [
               {
                 $match: {
