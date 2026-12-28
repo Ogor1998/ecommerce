@@ -187,15 +187,14 @@ module.exports.mergeCart = async (req, res) => {
     _id: { $in: items.map((i) => i.productId) },
     isActive: true,
   });
-  if (!products) {
-    return res.status(404).json({
-      message: "No Products founds",
-    });
-  }
+  //   if (products.length === 0) {
+  //     return res.status(404).json({
+  //       message: "No Products founds",
+  //     });
+  //   }
 
-  for (p of products) {
-    console.log("this is p", p);
-    const wanted = items.find((i) => i.productId === p._id).quantity;
+  for (const p of products) {
+    const wanted = items.find((i) => i.productId === p._id.toString()).quantity;
     const existing = cart.items.find(
       (c) => c.product.toString() === p._id.toString(),
     );
