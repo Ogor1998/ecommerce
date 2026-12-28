@@ -98,7 +98,7 @@ module.exports.checkout = async (req, res) => {
     if (!resp.ok || !data.status)
       throw new Error(data.message || "Paystack error");
   } catch (err) {
-    order.paymentStatus === "failed";
+    order.paymentStatus = "failed";
     await order.save();
     throw new AppError("Could not start payment, please try again", 502);
   }
@@ -325,6 +325,7 @@ module.exports.getOverviewStats = async (req, res) => {
       Order.countDocuments({
         ...dateFilter,
         status: { $in: ["refunded", "cancelled"] },
+        paymentStatus: { $in: ["succeeded", "refunded"] },
       }),
       Order.countDocuments({
         ...dateFilter,

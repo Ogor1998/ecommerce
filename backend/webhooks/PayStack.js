@@ -36,12 +36,12 @@ const markOrderPaid = async (data) => {
 
   // Reduce stock atomically
   for (const item of claimed.items) {
-    await Product.updateOne(
+    const result = await Product.updateOne(
       { _id: item.product, stock: { $gte: item.quantity } },
       { $inc: { stock: -item.quantity } },
     );
 
-    if (claimed.modifiedCount === 0) {
+    if (result.modifiedCount === 0) {
       console.error("Oversold item on order", claimed._id, item.product);
     }
   }

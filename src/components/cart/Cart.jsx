@@ -25,6 +25,7 @@ const Cart = ({ showCart, handleCartClose }) => {
   const { profile } = useProfile();
   const [isChangingAddress, setIsChangingAddress] = React.useState(false);
 
+  console.log("this is cart in cart.jsx", cart);
   const handleToggle = () => {
     setIsChangingAddress((prev) => !prev);
   };
@@ -53,19 +54,19 @@ const Cart = ({ showCart, handleCartClose }) => {
   };
 
   // Fetch each time the drawer opens, so items added since last time show up
-  React.useEffect(() => {
-    if (!showCart) return;
-    const fetchData = async () => {
-      try {
-        const res = await getCart();
-        setCart(res.data?.items || []);
-        console.log("this is cart items", res.data?.items);
-      } catch (err) {
-        console.log(err);
-      }
-    };
-    fetchData();
-  }, [showCart, setCart]);
+  // React.useEffect(() => {
+  //   if (!showCart) return;
+  //   const fetchData = async () => {
+  //     try {
+  //       const res = await getCart();
+  //       setCart(res.data?.items || []);
+  //       console.log("this is cart items", res.data?.items);
+  //     } catch (err) {
+  //       console.log(err);
+  //     }
+  //   };
+  //   fetchData();
+  // }, [showCart, setCart]);
 
   const total = cart?.reduce((sum, item) => {
     const price = item.product?.price || 0;
@@ -110,7 +111,7 @@ const Cart = ({ showCart, handleCartClose }) => {
         }}
       >
         <Typography variant="h6" fontWeight={700}>
-          Your cart {cart.length > 0 && `(${cart.length})`}
+          Your cart {cart?.length > 0 && `(${cart?.length})`}
         </Typography>
         <IconButton
           onClick={handleCartClose}
@@ -134,7 +135,7 @@ const Cart = ({ showCart, handleCartClose }) => {
           flexDirection: "column",
         }}
       >
-        {cart.length === 0 ? (
+        {cart?.length === 0 ? (
           <Typography
             color="text.secondary"
             sx={{ textAlign: "center", mt: 6 }}
@@ -153,7 +154,7 @@ const Cart = ({ showCart, handleCartClose }) => {
       </Box>
 
       {/* Footer */}
-      {cart.length > 0 && (
+      {cart?.length > 0 && (
         <>
           <Divider />
           <Box

@@ -16,12 +16,7 @@ const FULFILLMENT_STATUS_CONFIG = {
     color: "#B45309",
     dot: "#D97706",
   },
-  // processing: {
-  //   label: "Processing",
-  //   bg: "#FEF3C7",
-  //   color: "#B45309",
-  //   dot: "#D97706",
-  // },
+  failed: { label: "Failed", bg: "#FEE2E2", color: "#DC2626", dot: "#DC2626" },
   shipped: {
     label: "Shipped",
     bg: "#DBEAFE",

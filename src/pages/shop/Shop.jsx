@@ -95,10 +95,10 @@ export default function Shop({ setShowCart }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { setMessage } = useNotification();
 
-  const pairs = Array.from(searchParams.entries());
-  const tags = searchParams.getAll("tag");
-  console.log("this is array of searches", pairs);
-  console.log("this is array of searches tags", tags);
+  // const pairs = Array.from(searchParams.entries());
+  // const tags = searchParams.getAll("tag");
+  // console.log("this is array of searches", pairs);
+  // console.log("this is array of searches tags", tags);
 
   const [categories, setCategories] = useState([]);
   useEffect(() => {

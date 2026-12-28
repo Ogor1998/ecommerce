@@ -2,14 +2,19 @@ import React from "react";
 import { createContext, useContext, useState, useEffect } from "react";
 import { useNotification } from "./NotificationContext";
 import { useNavigate } from "react-router-dom";
-import { getCart, deleteItemCart, updateQuantity, addCart } from "../api/carts";
+import {
+  getCart,
+  deleteItemCart,
+  updateQuantity,
+  addCart,
+  getLocalCart,
+} from "../api/carts";
 import { useAuth } from "./AuthContext";
 
 const CartContext = createContext();
 
 export function CartProvider({ children }) {
   const { setMessage } = useNotification();
-  const [cart, setCart] = useState([]);
   const [loading, setLoading] = useState(false);
 
   const [showCart, setShowCart] = useState(false);
@@ -17,7 +22,45 @@ export function CartProvider({ children }) {
   const handleCartClose = () => setShowCart(false);
   const { isLoggedIn } = useAuth();
 
+  const getCartFromLocalStorage = () => {
+    try {
+      const saved = localStorage.getItem("cart");
+      console.log("this is saved items", saved);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  };
+  const [cart, setCart] = useState(() => getCartFromLocalStorage());
+
+  const addCartToLocalStorage = (id) => {
+    const existingCart = JSON.parse(localStorage.getItem("cart")) || [];
+
+    const itemIndex = existingCart.findIndex((item) => item.productId === id);
+    if (itemIndex > -1) {
+      // 3a. Increment quantity if it exists
+      existingCart[itemIndex].quantity += 1;
+    } else {
+      // 3b. Add new item if it doesn't exist
+      existingCart.push({ productId: id, quantity: 1 });
+    }
+    localStorage.setItem("cart", JSON.stringify(existingCart));
+  };
+
+  const deleteFromLocal = (id) => {
+    const saved = JSON.parse(localStorage.getItem("cart"));
+    const updated = saved.filter((item) => item.productId !== id);
+    localStorage.setItem("cart", JSON.stringify(updated));
+    return updated;
+  };
+
+  //   console.log("this is cart saved", localStorage.getItem("cart"));
+
   const addToCart = async (id) => {
+    if (!isLoggedIn) {
+      addCartToLocalStorage(id);
+      handleCartOpen();
+    }
     try {
       const res = await addCart(id);
       setCart(res.data.cart.items || []);
@@ -35,6 +78,13 @@ export function CartProvider({ children }) {
   };
 
   const deleteFromCart = async (id) => {
+    if (!isLoggedIn) {
+      deleteFromLocal(id);
+      setMessage({
+        text: "Deleted from local storage",
+        severity: "error",
+      });
+    }
     try {
       const res = await deleteItemCart(id);
       setCart((prev) =>
@@ -132,12 +182,18 @@ export function CartProvider({ children }) {
   };
 
   useEffect(() => {
-    if (!isLoggedIn) return;
+    // if (!isLoggedIn) return;
     const fetchCart = async () => {
       setLoading(true);
+      if (!isLoggedIn) {
+        const localArr = getCartFromLocalStorage();
+        const res = await getLocalCart(localArr);
+        setCart(res.data);
+        console.log("gets here and this is data", res.data);
+      }
       try {
-        const res = await getCart();
-        setCart(res.data.items);
+        const response = await getCart();
+        setCart(response.data);
       } catch (err) {
         setMessage({
           text: err?.response?.data.message,
@@ -148,11 +204,11 @@ export function CartProvider({ children }) {
       }
     };
     fetchCart();
-  }, [isLoggedIn]);
+  }, []);
 
-  useEffect(() => {
-    if (!isLoggedIn) setCart([]);
-  }, [isLoggedIn]);
+  //   useEffect(() => {
+  //     if (!isLoggedIn) setCart([]);
+  //   }, [isLoggedIn]);
 
   // console.log('this is productItem', productItem)
 

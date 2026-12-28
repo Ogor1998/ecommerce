@@ -1,6 +1,7 @@
 const Cart = require("../models/Cart");
 const Product = require("../models/Product");
 
+const mongoose = require("mongoose");
 module.exports.addTocart = async (req, res) => {
   const { productId } = req.params;
   const product = await Product.findById(productId);
@@ -134,4 +135,41 @@ module.exports.userCart = async (req, res) => {
   // }
   // console.log(cart.items)
   res.json(cart);
+};
+
+module.exports.localCart = async (req, res) => {
+  const cartItems = Array.isArray(req.body) ? req.body : req.body.items;
+  if (cartItems.length === 0) {
+    return res.status(400).json({ message: "No cart items found" });
+  }
+  const productIds = cartItems.map((item) => item.productId);
+  const validIds = productIds.filter((id) =>
+    mongoose.Types.ObjectId.isValid(id),
+  );
+
+  if (validIds.length !== productIds.length) {
+    return res
+      .status(400)
+      .json({ message: "One or more product IDs are invalid." });
+  }
+
+  const products = await Product.find({
+    _id: { $in: validIds },
+  });
+  if (!products) {
+    return res.status(404).json({
+      message: "No Products founds",
+    });
+  }
+  const hydratedCart = products.map((prod) => {
+    const matchingItem = cartItems.find(
+      (item) => item.productId === prod._id.toString(),
+    );
+    return {
+      product: prod,
+      quantity: matchingItem ? matchingItem.quantity : 1,
+    };
+  });
+
+  res.json(hydratedCart);
 };

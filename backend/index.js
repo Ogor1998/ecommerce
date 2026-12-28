@@ -25,7 +25,6 @@ const { globalLimiter } = require("./middleware/rateLimter");
 const helmet = require("helmet");
 
 const { startOrderExpiry } = require("./utils/expiredOrders");
-app.use(helmet());
 
 mongoose
   .connect(process.env.DB_URL)
@@ -46,6 +45,7 @@ app.use(
   }),
 );
 app.use(cookieParser());
+app.use(helmet());
 
 app.use(
   express.json({

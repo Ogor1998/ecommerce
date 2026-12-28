@@ -366,7 +366,7 @@ export default function Home() {
       </Box>
       <Box sx={{ "& > :not(style)": { m: 1 } }}>
         <Badge
-          badgeContent={cart.length}
+          badgeContent={cart?.length}
           color="secondary"
           max={99}
           sx={{

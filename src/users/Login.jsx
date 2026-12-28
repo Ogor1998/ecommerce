@@ -16,8 +16,6 @@ import { login } from "../api/users";
 export default function Login() {
   const { setMessage, message } = useNotification();
   const { refreshUser } = useAuth();
-  const [triesCount, setTriesCount] = useState(5);
-  const [timerleft, setTimerLeft] = useState(5 * 60 * 1000);
   const location = useLocation();
   const [errors, setErrors] = useState({});
   const [searchParams, setSearchParams] = useSearchParams();
@@ -38,21 +36,6 @@ export default function Login() {
       navigate(location.pathname, { replace: true, state: {} });
     }
   }, [location.state]);
-
-  const isLockedOut = triesCount === 0;
-  useEffect(() => {
-    if (!isLockedOut) return;
-    const intervalId = setInterval(() => {
-      setTimerLeft((prev) => {
-        if (prev <= 1000) {
-          setTriesCount(5);
-          return 5 * 60 * 1000;
-        }
-        return prev - 1000;
-      });
-    }, 1000);
-    return () => clearInterval(intervalId);
-  }, [isLockedOut]);
 
   useEffect(() => {
     if (searchParams.get("expired")) {
