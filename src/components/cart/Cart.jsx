@@ -25,7 +25,6 @@ const Cart = ({ showCart, handleCartClose }) => {
   const { profile } = useProfile();
   const [isChangingAddress, setIsChangingAddress] = React.useState(false);
 
-  console.log("this is cart in cart.jsx", cart);
   const handleToggle = () => {
     setIsChangingAddress((prev) => !prev);
   };

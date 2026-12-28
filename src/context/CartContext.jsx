@@ -8,6 +8,7 @@ import {
   updateQuantity,
   addCart,
   getLocalCart,
+  mergeCart,
 } from "../api/carts";
 import { useAuth } from "./AuthContext";
 
@@ -34,7 +35,7 @@ export function CartProvider({ children }) {
   const [cart, setCart] = useState(() => getCartFromLocalStorage());
 
   const addCartToLocalStorage = (id) => {
-    const existingCart = JSON.parse(localStorage.getItem("cart")) || [];
+    const existingCart = getCartFromLocalStorage();
 
     const itemIndex = existingCart.findIndex((item) => item.productId === id);
     if (itemIndex > -1) {
@@ -56,34 +57,50 @@ export function CartProvider({ children }) {
 
   //   console.log("this is cart saved", localStorage.getItem("cart"));
 
+  const loadLocalCart = async () => {
+    const localArr = getCartFromLocalStorage();
+    if (localArr.length === 0) return setCart([]); // skip the API call when empty
+    try {
+      const res = await getLocalCart(localArr);
+      setCart(res.data);
+    } catch {
+      setCart([]);
+    }
+  };
+
   const addToCart = async (id) => {
     if (!isLoggedIn) {
       addCartToLocalStorage(id);
+      await loadLocalCart();
       handleCartOpen();
-    }
-    try {
-      const res = await addCart(id);
-      setCart(res.data.cart.items || []);
-      setMessage({
-        text: res.data?.message,
-        severity: "success",
-      });
-      handleCartOpen();
-    } catch (err) {
-      setMessage({
-        text: "Failed to add to cart",
-        severity: "error",
-      });
+    } else {
+      try {
+        const res = await addCart(id);
+        setCart(res.data.cart.items || []);
+        setMessage({
+          text: res.data?.message,
+          severity: "success",
+        });
+        handleCartOpen();
+      } catch (err) {
+        setMessage({
+          text: "Failed to add to cart",
+          severity: "error",
+        });
+      }
     }
   };
 
   const deleteFromCart = async (id) => {
     if (!isLoggedIn) {
       deleteFromLocal(id);
+      await loadLocalCart();
       setMessage({
         text: "Deleted from local storage",
         severity: "error",
       });
+
+      return;
     }
     try {
       const res = await deleteItemCart(id);
@@ -186,25 +203,27 @@ export function CartProvider({ children }) {
     const fetchCart = async () => {
       setLoading(true);
       if (!isLoggedIn) {
-        const localArr = getCartFromLocalStorage();
-        const res = await getLocalCart(localArr);
-        setCart(res.data);
-        console.log("gets here and this is data", res.data);
-      }
-      try {
-        const response = await getCart();
-        setCart(response.data);
-      } catch (err) {
-        setMessage({
-          text: err?.response?.data.message,
-          severity: "error",
-        });
-      } finally {
+        await loadLocalCart();
         setLoading(false);
+        return;
+      } else {
+        try {
+          const local = getCartFromLocalStorage();
+          const res = local.length ? await mergeCart(local) : await getCart();
+          if (local.length) localStorage.removeItem("cart"); // only after success
+          setCart(res.data.items ?? []);
+        } catch (err) {
+          setMessage({
+            text: err?.response?.data.message,
+            severity: "error",
+          });
+        } finally {
+          setLoading(false);
+        }
       }
     };
     fetchCart();
-  }, []);
+  }, [isLoggedIn]);
 
   //   useEffect(() => {
   //     if (!isLoggedIn) setCart([]);

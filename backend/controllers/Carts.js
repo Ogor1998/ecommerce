@@ -2,6 +2,21 @@ const Cart = require("../models/Cart");
 const Product = require("../models/Product");
 
 const mongoose = require("mongoose");
+
+const MAX_LOCAL_ITEMS = 50;
+const PRODUCT_FIELDS = "name slug price images stock isActive category";
+
+const cleanLocalItems = (body) => {
+  const raw = Array.isArray(body?.items) ? body.items : [];
+  return raw
+    .slice(0, MAX_LOCAL_ITEMS)
+    .filter(
+      (i) =>
+        mongoose.Types.ObjectId.isValid(i?.productId) &&
+        Number.isInteger(i?.quantity) &&
+        i.quantity >= 1,
+    );
+};
 module.exports.addTocart = async (req, res) => {
   const { productId } = req.params;
   const product = await Product.findById(productId);
@@ -138,31 +153,20 @@ module.exports.userCart = async (req, res) => {
 };
 
 module.exports.localCart = async (req, res) => {
-  const cartItems = Array.isArray(req.body) ? req.body : req.body.items;
-  if (cartItems.length === 0) {
-    return res.status(400).json({ message: "No cart items found" });
-  }
-  const productIds = cartItems.map((item) => item.productId);
-  const validIds = productIds.filter((id) =>
-    mongoose.Types.ObjectId.isValid(id),
-  );
-
-  if (validIds.length !== productIds.length) {
-    return res
-      .status(400)
-      .json({ message: "One or more product IDs are invalid." });
-  }
+  const items = cleanLocalItems(req.body);
+  if (items.length === 0) return res.json([]);
 
   const products = await Product.find({
-    _id: { $in: validIds },
-  });
+    _id: { $in: items.map((i) => i.productId) },
+    isActive: true,
+  }).select(PRODUCT_FIELDS);
   if (!products) {
     return res.status(404).json({
       message: "No Products founds",
     });
   }
   const hydratedCart = products.map((prod) => {
-    const matchingItem = cartItems.find(
+    const matchingItem = items.find(
       (item) => item.productId === prod._id.toString(),
     );
     return {
@@ -172,4 +176,39 @@ module.exports.localCart = async (req, res) => {
   });
 
   res.json(hydratedCart);
+};
+
+module.exports.mergeCart = async (req, res) => {
+  const items = cleanLocalItems(req.body);
+  let cart = await Cart.findOne({ user: req.user.userId });
+  if (!cart) cart = new Cart({ user: req.user.userId, items: [] });
+
+  const products = await Product.find({
+    _id: { $in: items.map((i) => i.productId) },
+    isActive: true,
+  });
+  if (!products) {
+    return res.status(404).json({
+      message: "No Products founds",
+    });
+  }
+
+  for (p of products) {
+    console.log("this is p", p);
+    const wanted = items.find((i) => i.productId === p._id).quantity;
+    const existing = cart.items.find(
+      (c) => c.product.toString() === p._id.toString(),
+    );
+    const qty = Math.min((existing?.quantity || 0) + wanted, p.stock);
+    if (qty < 1) continue;
+    if (existing) existing.quantity = qty;
+    else
+      cart.items.push({
+        product: p._id,
+        quantity: qty,
+      });
+  }
+  await cart.save();
+  await cart.populate("items.product", PRODUCT_FIELDS);
+  res.json(cart);
 };
