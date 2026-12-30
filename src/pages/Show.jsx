@@ -114,9 +114,6 @@ const Show = () => {
       setAdding(false);
     }
   };
-  //   console.log(product);
-
-  console.log(cart);
 
   return (
     <>
@@ -476,11 +473,21 @@ const Show = () => {
             columns={{ xs: 4, sm: 8, md: 10 }}
             // sx={{ justifyContent: "center" }}
           >
-            {productsYouMayLike.map((p) => (
-              <Grid size={{ xs: 2, sm: 2, md: 2 }} key={p.id}>
-                <ProductsCards p={p} loading={loading} />
-              </Grid>
-            ))}
+            {productsYouMayLike.map((p) => {
+              const isSaved = profile?.saved?.some(
+                (item) => item.toString() === p._id.toString(),
+              );
+              return (
+                <Grid size={{ xs: 2, sm: 2, md: 2 }} key={p.id}>
+                  <ProductsCards
+                    p={p}
+                    loading={loading}
+                    handleSave={handleSave}
+                    isSaved={isSaved}
+                  />
+                </Grid>
+              );
+            })}
           </Grid>
         </Paper>
       </Box>

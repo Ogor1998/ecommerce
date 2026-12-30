@@ -75,7 +75,7 @@ module.exports.addTocart = async (req, res) => {
   await cart.save();
   await cart.populate("items.product", "name slug price images stock isActive");
   res.json({
-    message: "Item added to card",
+    message: `${product.name} added to cart`,
     cart,
   });
 };
@@ -127,6 +127,7 @@ module.exports.deleteFromCart = async (req, res) => {
     { $pull: { items: { product: productId } } },
     { returnDocument: true },
   );
+  const product = await Product.findById(productId).select("name").lean();
 
   if (!cart) {
     return res.status(404).json({
@@ -134,7 +135,7 @@ module.exports.deleteFromCart = async (req, res) => {
     });
   }
   res.json({
-    message: "Item removed this cart",
+    message: `${product.name} removed this cart`,
     cart,
   });
 };
