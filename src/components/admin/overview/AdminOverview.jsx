@@ -42,6 +42,7 @@ const AdminOverview = () => {
   const [chartRange, setChartRange] = useState("30d");
   const { currentUser } = useAuth();
 
+  console.log("these are order numbers", orderNumbers);
   // useEffect(() => {
   //   if (currentUser.role !== "admin") return;
   // }, [currentUser]);

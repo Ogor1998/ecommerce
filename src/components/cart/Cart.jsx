@@ -178,12 +178,23 @@ const Cart = ({ showCart, handleCartClose }) => {
                 <LocationPinIcon
                   sx={{ color: "#6B7280", height: "14px", width: "14px" }}
                 />
-                <Typography
-                  variant="body1"
-                  sx={{ marginRight: "auto", fontSize: "12px" }}
-                >
-                  {formatShippingAddress()}
-                </Typography>
+
+                {addresses.length !== 0 ? (
+                  <Typography
+                    variant="body1"
+                    sx={{ marginRight: "auto", fontSize: "12px" }}
+                  >
+                    {formatShippingAddress()}
+                  </Typography>
+                ) : (
+                  <Typography
+                    variant="body1"
+                    sx={{ marginRight: "auto", fontSize: "12px" }}
+                  >
+                    Add a shipping address
+                  </Typography>
+                )}
+
                 <Button
                   variant="text"
                   sx={{ color: "#1D4ED8", fontSize: "12px" }}

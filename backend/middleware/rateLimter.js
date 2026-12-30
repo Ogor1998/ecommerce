@@ -8,6 +8,7 @@ module.exports.globalLimiter = rateLimit({
   },
   standardHeaders: true,
   legacyHeaders: false,
+  skip: () => process.env.NODE_ENV !== "production",
 });
 
 // Strict: only for routes where someone can guess passwords
@@ -18,4 +19,5 @@ module.exports.authLimiter = rateLimit({
   message: { message: "Too many attempts, try again in 15 minutes" },
   standardHeaders: true,
   legacyHeaders: false,
+  skip: () => process.env.NODE_ENV !== "production",
 });

@@ -11,6 +11,12 @@ import {
   mergeCart,
 } from "../api/carts";
 import { useAuth } from "./AuthContext";
+import {
+  getCartFromLocalStorage,
+  addCartToLocalStorage,
+  deleteFromLocal,
+  setLocalQuantity,
+} from "../utils/localFuncs";
 
 const CartContext = createContext();
 
@@ -23,39 +29,7 @@ export function CartProvider({ children }) {
   const handleCartClose = () => setShowCart(false);
   const { isLoggedIn } = useAuth();
 
-  const getCartFromLocalStorage = () => {
-    try {
-      const saved = localStorage.getItem("cart");
-      console.log("this is saved items", saved);
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  };
   const [cart, setCart] = useState(() => getCartFromLocalStorage());
-
-  const addCartToLocalStorage = (id) => {
-    const existingCart = getCartFromLocalStorage();
-
-    const itemIndex = existingCart.findIndex((item) => item.productId === id);
-    if (itemIndex > -1) {
-      // 3a. Increment quantity if it exists
-      existingCart[itemIndex].quantity += 1;
-    } else {
-      // 3b. Add new item if it doesn't exist
-      existingCart.push({ productId: id, quantity: 1 });
-    }
-    localStorage.setItem("cart", JSON.stringify(existingCart));
-  };
-
-  const deleteFromLocal = (id) => {
-    const saved = JSON.parse(localStorage.getItem("cart"));
-    const updated = saved.filter((item) => item.productId !== id);
-    localStorage.setItem("cart", JSON.stringify(updated));
-    return updated;
-  };
-
-  //   console.log("this is cart saved", localStorage.getItem("cart"));
 
   const loadLocalCart = async () => {
     const localArr = getCartFromLocalStorage();
@@ -71,8 +45,8 @@ export function CartProvider({ children }) {
   const addToCart = async (id) => {
     if (!isLoggedIn) {
       addCartToLocalStorage(id);
-      await loadLocalCart();
       handleCartOpen();
+      await loadLocalCart();
     } else {
       try {
         const res = await addCart(id);
@@ -120,8 +94,8 @@ export function CartProvider({ children }) {
   };
 
   const getProductQuantity = (productId) => {
-    const item = cart.find(
-      (item) => (item.product._id || item.product) === productId,
+    const item = cart?.find(
+      (item) => (item?.product?._id || item?.product) === productId,
     );
     return item ? item.quantity : 0;
   };
@@ -136,6 +110,22 @@ export function CartProvider({ children }) {
     }
 
     const nextQty = currentQty + 1;
+
+    if (!isLoggedIn) {
+      const item = cart.find(
+        (i) => (i.product?._id || i.product) === productId,
+      );
+      if (item?.product?.stock && nextQty > item.product.stock) {
+        setMessage({
+          text: `Only ${item.product.stock} in stock`,
+          severity: "error",
+        });
+        return;
+      }
+      setLocalQuantity(productId, nextQty);
+      await loadLocalCart();
+      return;
+    }
     let snapshot = [];
 
     setCart((prev) => {
@@ -176,6 +166,12 @@ export function CartProvider({ children }) {
     }
 
     const nextQty = currentQty - 1;
+
+    if (!isLoggedIn) {
+      setLocalQuantity(productId, nextQty);
+      await loadLocalCart();
+      return;
+    }
     let snapshot = [];
 
     setCart((prev) => {

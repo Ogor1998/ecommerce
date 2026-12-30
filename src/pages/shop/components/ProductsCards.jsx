@@ -15,8 +15,10 @@ import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import { changeTolocalCurrency } from "../../../utils/changeTolocalCurrency";
 import { Link as RouterLink } from "react-router-dom";
 import { ProductCardSkeleton } from "./ProductsCardSkeleton";
+import { useCart } from "../../../context/CartContext";
 
-const ProductsCards = ({ p, addToCart, isSaved, loading, handleSave }) => {
+const ProductsCards = ({ p, isSaved, loading, handleSave }) => {
+  const { addToCart } = useCart();
   if (loading) {
     return <ProductCardSkeleton />;
   }

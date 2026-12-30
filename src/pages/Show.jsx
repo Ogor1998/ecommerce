@@ -100,7 +100,7 @@ const Show = () => {
   };
   // ─
 
-  const isInCart = cart.some((item) => item.product._id === product._id);
+  const isInCart = cart?.some((item) => item?.product?._id === product?._id);
 
   const addToCart = async (id) => {
     setAdding(true);
