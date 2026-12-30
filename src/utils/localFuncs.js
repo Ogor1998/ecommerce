@@ -1,8 +1,7 @@
 export const getCartFromLocalStorage = () => {
   try {
-    const saved = localStorage.getItem("cart");
-    console.log("this is saved items", saved);
-    return saved ? JSON.parse(saved) : [];
+    const v = JSON.parse(localStorage.getItem("cart"));
+    return Array.isArray(v) ? v : [];
   } catch {
     return [];
   }
@@ -23,8 +22,7 @@ export const addCartToLocalStorage = (id) => {
 };
 
 export const deleteFromLocal = (id) => {
-  const saved = JSON.parse(localStorage.getItem("cart"));
-  const updated = saved.filter((item) => item.productId !== id);
+  const updated = getCartFromLocalStorage().filter((i) => i.productId !== id);
   localStorage.setItem("cart", JSON.stringify(updated));
   return updated;
 };

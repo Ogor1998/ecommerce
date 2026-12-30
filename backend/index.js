@@ -85,26 +85,6 @@ app.use("/addresses", addressRoutes);
 app.use("/orders", orderRoutes);
 app.use("/admin", adminRoutes);
 
-app.get(
-  "/check-auth",
-  isLoggedIn,
-  catchAsync(async (req, res) => {
-    const user = await User.findById(req.user.userId).select("-password");
-    console.log(user);
-    res.json({
-      isLoggedIn: true,
-      user,
-    });
-  }),
-);
-
-app.post("/logout", async (req, res) => {
-  res.clearCookie("token");
-  res.json({
-    message: "Logged Out",
-  });
-});
-
 app.all(/(.*)/, (req, res, next) => {
   next(new AppError("Page not found", 404));
 });
@@ -122,7 +102,7 @@ app.use((err, req, res, next) => {
   }
   if (err.name === "CastError") {
     return res.status(400).json({
-      message: `Invalid ID: ${err.value} is not a valid ID`,
+      message: `Invalid ID`,
     });
   }
 
@@ -139,8 +119,15 @@ app.use((err, req, res, next) => {
   if (err.name === "MulterError") {
     return res.status(400).json({ message: err.message });
   }
+  const statusCode = err.statusCode || 500;
+  const isExpected = err instanceof AppError && statusCode < 500;
 
-  const { statusCode = 500, message = "something went wrong" } = err;
+  const message = isExpected
+    ? err.message
+    : process.env.NODE_ENV === "production"
+      ? "Something went wrong. Please try again later."
+      : err.message; // in development you still see the real error
+
   res.status(statusCode).json({ statusCode, message });
 });
 

@@ -38,8 +38,6 @@ module.exports.checkout = async (req, res) => {
   });
   const totalAmount = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
 
-  console.log("this is total amount", totalAmount);
-
   const defaultAddress =
     user.shippingAddress.find((a) => a.main) || user.shippingAddress[0];
 
@@ -259,11 +257,6 @@ module.exports.getOverviewStats = async (req, res) => {
       if (endDate) dateFilter.createdAt.$lte = new Date(endDate);
     }
 
-    console.log({
-      firstdata: startDate,
-      seconddate: endDate,
-    });
-
     const paidMatch = {
       ...dateFilter,
       paymentStatus: { $in: ["paid", "succeeded"] },
@@ -367,7 +360,6 @@ module.exports.getOverviewStats = async (req, res) => {
 
     const suspendedUsers = suspendedCustomers || 0;
 
-    console.log("this is summary", revenueAgg);
     res.status(200).json({
       numbers: {
         orderTotal: summary.totalRevenue,

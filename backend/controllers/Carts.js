@@ -143,12 +143,9 @@ module.exports.userCart = async (req, res) => {
   const cart = await Cart.findOne({ user: req.user.userId }).populate(
     "items.product",
   );
-  // if (!cart) {
-  //     return res.status(404).json({
-  //         message: 'Your cart is currently empty'
-  //     })
-  // }
-  // console.log(cart.items)
+  if (!cart) {
+    return res.json([]);
+  }
   res.json(cart);
 };
 
@@ -160,22 +157,16 @@ module.exports.localCart = async (req, res) => {
     _id: { $in: items.map((i) => i.productId) },
     isActive: true,
   }).select(PRODUCT_FIELDS);
-  if (!products) {
-    return res.status(404).json({
-      message: "No Products founds",
-    });
-  }
-  const hydratedCart = products.map((prod) => {
-    const matchingItem = items.find(
-      (item) => item.productId === prod._id.toString(),
-    );
-    return {
-      product: prod,
-      quantity: matchingItem ? matchingItem.quantity : 1,
-    };
-  });
 
-  res.json(hydratedCart);
+  const byId = new Map(products.map((p) => [p._id.toString(), p]));
+  const hydrated = items
+    .map((i) => ({ product: byId.get(i.productId), quantity: i.quantity }))
+    .filter((i) => i.product && i.product.stock > 0)
+    .map((i) => ({
+      product: i.product,
+      quantity: Math.min(i.quantity, i.product.stock),
+    }));
+  res.json(hydrated);
 };
 
 module.exports.mergeCart = async (req, res) => {
@@ -187,14 +178,10 @@ module.exports.mergeCart = async (req, res) => {
     _id: { $in: items.map((i) => i.productId) },
     isActive: true,
   });
-  //   if (products.length === 0) {
-  //     return res.status(404).json({
-  //       message: "No Products founds",
-  //     });
-  //   }
 
   for (const p of products) {
-    const wanted = items.find((i) => i.productId === p._id.toString()).quantity;
+    const wanted =
+      items.find((i) => i.productId === p._id.toString()).quantity ?? 0;
     const existing = cart.items.find(
       (c) => c.product.toString() === p._id.toString(),
     );

@@ -15,10 +15,8 @@ export const updateQuantity = async (productId, quantity) => {
 };
 
 export const getLocalCart = async (info) => {
-  console.log("this is info", info);
   return api.post("/cart/hydrate", { items: info });
 };
 export const mergeCart = async (info) => {
-  console.log("this is info", info);
   return api.post("/cart/merge", { items: info });
 };

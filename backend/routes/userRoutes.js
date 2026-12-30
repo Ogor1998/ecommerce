@@ -5,12 +5,16 @@ const {
   register,
   changePassword,
   deleteAccount,
+  checkAuth,
+  logout,
 } = require("../controllers/Users");
 const { isAdmin, validateUser } = require("../middleware/middleware");
 const { isLoggedIn } = require("../middleware/auth");
 const { catchAsync } = require("../utils/catchAsync");
 const { upload } = require("../cloudinary");
 const { authLimiter } = require("../middleware/rateLimter");
+
+router.get("/check-auth", isLoggedIn, catchAsync(checkAuth));
 
 router.post("/login", authLimiter, catchAsync(login));
 router.post(
@@ -32,6 +36,8 @@ router.post(
   authLimiter,
   catchAsync(deleteAccount),
 );
+router.post("/logout", logout);
+
 // router.get('/admin', isLoggedIn, isAdmin, catchAsync(register))
 
 module.exports = router;

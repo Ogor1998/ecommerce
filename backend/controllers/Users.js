@@ -148,3 +148,18 @@ module.exports.deleteAccount = async (req, res) => {
     isLoggedIn: false,
   });
 };
+
+module.exports.checkAuth = async (req, res) => {
+  const user = await User.findById(req.user.userId).select("-password");
+  res.json({
+    isLoggedIn: true,
+    user,
+  });
+};
+
+module.exports.logout = async (req, res) => {
+  res.clearCookie("token");
+  res.json({
+    message: "Logged Out",
+  });
+};

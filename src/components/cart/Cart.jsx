@@ -11,7 +11,7 @@ import { getCart } from "../../api/carts";
 import CartItem from "./components/CartItem";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import { formatPrice } from "../../utils/formatPrice";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { useNotification } from "../../context/NotificationContext";
 import LocationPinIcon from "@mui/icons-material/LocationPin";
 import ChangeAddress from "./components/ChangeAddress";
@@ -23,6 +23,7 @@ const Cart = ({ showCart, handleCartClose }) => {
   const { cart, setCart } = useCart();
   const { setMessage } = useNotification();
   const { profile } = useProfile();
+  const navigate = useNavigate();
   const [isChangingAddress, setIsChangingAddress] = React.useState(false);
 
   const handleToggle = () => {
@@ -52,20 +53,10 @@ const Cart = ({ showCart, handleCartClose }) => {
     return lines.join("\n");
   };
 
-  // Fetch each time the drawer opens, so items added since last time show up
-  // React.useEffect(() => {
-  //   if (!showCart) return;
-  //   const fetchData = async () => {
-  //     try {
-  //       const res = await getCart();
-  //       setCart(res.data?.items || []);
-  //       console.log("this is cart items", res.data?.items);
-  //     } catch (err) {
-  //       console.log(err);
-  //     }
-  //   };
-  //   fetchData();
-  // }, [showCart, setCart]);
+  const requireLogin = (text) => {
+    setMessage({ text, severity: "info" });
+    navigate("/login", { state: { from: location } });
+  };
 
   const total = cart?.reduce((sum, item) => {
     const price = item.product?.price || 0;
@@ -75,6 +66,7 @@ const Cart = ({ showCart, handleCartClose }) => {
   // const items = cart?.flatMap(c => c.items) ?? []
 
   const startOrder = async () => {
+    if (!isLoggedIn) return requireLogin("Log in to save products");
     try {
       await placeOrder();
     } catch (err) {

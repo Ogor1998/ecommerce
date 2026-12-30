@@ -27,9 +27,9 @@ export function CartProvider({ children }) {
   const [showCart, setShowCart] = useState(false);
   const handleCartOpen = () => setShowCart(true);
   const handleCartClose = () => setShowCart(false);
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, loading: authLoading } = useAuth();
 
-  const [cart, setCart] = useState(() => getCartFromLocalStorage());
+  const [cart, setCart] = useState([]);
 
   const loadLocalCart = async () => {
     const localArr = getCartFromLocalStorage();
@@ -195,7 +195,7 @@ export function CartProvider({ children }) {
   };
 
   useEffect(() => {
-    // if (!isLoggedIn) return;
+    if (authLoading) return;
     const fetchCart = async () => {
       setLoading(true);
       if (!isLoggedIn) {
@@ -219,7 +219,7 @@ export function CartProvider({ children }) {
       }
     };
     fetchCart();
-  }, [isLoggedIn]);
+  }, [isLoggedIn, authLoading]);
 
   //   useEffect(() => {
   //     if (!isLoggedIn) setCart([]);

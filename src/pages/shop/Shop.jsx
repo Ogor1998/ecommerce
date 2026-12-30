@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import React from "react";
-import { Link as RouterLink, useSearchParams } from "react-router-dom";
+import {
+  Link as RouterLink,
+  useNavigate,
+  useSearchParams,
+  useLocation,
+} from "react-router-dom";
 import {
   Box,
   Container,
@@ -43,6 +48,7 @@ import { useNotification } from "../../context/NotificationContext";
 
 import { useProfile } from "../../context/ProfileContext";
 import ProductsCards from "./components/ProductsCards";
+import { useAuth } from "../../context/AuthContext";
 
 const PAGE_SIZE = 6;
 const MAX_PRICE = 500000; // in naira, adjust to your catalogue
@@ -72,6 +78,7 @@ export default function Shop({ setShowCart }) {
   } = useCart();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const { profile, setProfile } = useProfile();
+  const navigate = useNavigate();
 
   // The URL is the source of truth, so filters survive refresh and can be shared as links
   const [searchParams, setSearchParams] = useSearchParams();
@@ -94,6 +101,8 @@ export default function Shop({ setShowCart }) {
   const [priceRange, setPriceRange] = useState([minPrice, maxPrice]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { setMessage } = useNotification();
+  const { isLoggedIn } = useAuth();
+  const location = useLocation();
 
   // const pairs = Array.from(searchParams.entries());
   // const tags = searchParams.getAll("tag");
@@ -109,6 +118,11 @@ export default function Shop({ setShowCart }) {
     };
     fetchCat();
   }, []);
+
+  const requireLogin = (text) => {
+    setMessage({ text, severity: "info" });
+    navigate("/login", { state: { from: location } });
+  };
 
   // Update one or more URL params; reset to page 1 when a filter changes
   const updateParams = (changes, resetPage = true) => {
@@ -178,6 +192,7 @@ export default function Shop({ setShowCart }) {
   };
 
   const handleSave = async (id) => {
+    if (!isLoggedIn) return requireLogin("Log in to save products");
     try {
       const res = await saveProduct(id);
       setProfile(res.data.user);
