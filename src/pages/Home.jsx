@@ -110,7 +110,7 @@ export default function Home() {
     const fetchData = async () => {
       try {
         const res = await fetchProducts({
-          params: { limit: 8, sort: "-createdAt" },
+          params: { limit: 8, sort: "-createdAt", inStock: true },
         });
         console.log(res.data.message);
         setProducts(res.data.products);
