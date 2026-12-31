@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { createContext, useContext, useState } from "react";
-import { getUserProfile } from "../api/profile";
+import { getUserProfile, updateUserProfile } from "../api/profile";
 import { useNotification } from "./NotificationContext";
 import { useAuth } from "./AuthContext";
 import { useNavigate } from "react-router-dom";

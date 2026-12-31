@@ -20,7 +20,6 @@ import RemoveIcon from "@mui/icons-material/Remove";
 import DeleteIcon from "@mui/icons-material/Delete";
 import AddIcon from "@mui/icons-material/Add";
 import { changeTolocalCurrency } from "../utils/changeTolocalCurrency";
-import { updateQuantity, addCart } from "../api/carts";
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
 import Cart from "../components/cart/Cart";
 import { Carousel } from "react-responsive-carousel";
@@ -54,6 +53,7 @@ const Show = () => {
     handleCartClose,
     handleCartOpen,
     showCart,
+    addToCart: addToCartCtx,
   } = useCart();
 
   const isSaved = profile?.saved?.some(
@@ -105,11 +105,7 @@ const Show = () => {
   const addToCart = async (id) => {
     setAdding(true);
     try {
-      const res = await addCart(id);
-      setCart(res.data.cart.items);
-      handleCartOpen();
-    } catch (err) {
-      console.log(err?.response?.data.message);
+      await addToCartCtx(id);
     } finally {
       setAdding(false);
     }
@@ -478,7 +474,7 @@ const Show = () => {
                 (item) => item.toString() === p._id.toString(),
               );
               return (
-                <Grid size={{ xs: 2, sm: 2, md: 2 }} key={p.id}>
+                <Grid size={{ xs: 2, sm: 2, md: 2 }} key={p._id}>
                   <ProductsCards
                     p={p}
                     loading={loading}

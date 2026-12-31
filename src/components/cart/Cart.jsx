@@ -15,6 +15,7 @@ import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { useNotification } from "../../context/NotificationContext";
 import LocationPinIcon from "@mui/icons-material/LocationPin";
 import ChangeAddress from "./components/ChangeAddress";
+import { useAuth } from "../../context/AuthContext";
 
 import { useCart } from "../../context/CartContext";
 import { placeOrder } from "../../api/payment";
@@ -22,6 +23,7 @@ import { useProfile } from "../../context/ProfileContext";
 const Cart = ({ showCart, handleCartClose }) => {
   const { cart, setCart } = useCart();
   const { setMessage } = useNotification();
+  const { isLoggedIn } = useAuth();
   const { profile } = useProfile();
   const navigate = useNavigate();
   const [isChangingAddress, setIsChangingAddress] = React.useState(false);

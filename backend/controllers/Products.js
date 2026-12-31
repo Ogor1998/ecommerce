@@ -16,7 +16,7 @@ module.exports.allProducts = async (req, res) => {
   const filter = { isActive: true };
   if (q) filter.name = { $regex: escapeRegex(String(q)), $options: "i" };
   if (category) filter.category = String(category);
-  if (inStock) filter.stock = { $gt: 0 };
+  if (inStock === "true") filter.stock = { $gt: 0 };
   if (minPrice || maxPrice) {
     filter.price = {};
     if (minPrice) filter.price.$gte = Number(minPrice);

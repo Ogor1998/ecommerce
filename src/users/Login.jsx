@@ -177,6 +177,7 @@ export default function Login() {
           variant="contained"
           type="submit"
           disabled={loading}
+          fullWidth
           startIcon={
             loading ? (
               <CircularProgress size={18} color="inherit" thickness={4} />

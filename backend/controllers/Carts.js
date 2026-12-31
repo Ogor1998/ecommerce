@@ -135,7 +135,7 @@ module.exports.deleteFromCart = async (req, res) => {
     });
   }
   res.json({
-    message: `${product.name} removed this cart`,
+    message: `${product?.name ?? "item"} removed this cart`,
     cart,
   });
 };
@@ -182,7 +182,8 @@ module.exports.mergeCart = async (req, res) => {
 
   for (const p of products) {
     const wanted =
-      items.find((i) => i.productId === p._id.toString()).quantity ?? 0;
+      items.find((i) => i.productId === p._id.toString())?.quantity ?? 0;
+    if (wanted < 1) continue;
     const existing = cart.items.find(
       (c) => c.product.toString() === p._id.toString(),
     );
