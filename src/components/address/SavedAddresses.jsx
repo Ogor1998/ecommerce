@@ -191,7 +191,13 @@ const SavedAddresses = () => {
               type="submit"
               disabled={isSaving}
               variant="contained"
-              startIcon={isSaving ? <CircularProgress /> : <SaveIcon />}
+              startIcon={
+                isSaving ? (
+                  <CircularProgress size={18} color="inherit" thickness={4} />
+                ) : (
+                  <SaveIcon />
+                )
+              }
               fullWidth
             >
               {isSaving ? "Adding address" : "Add address"}

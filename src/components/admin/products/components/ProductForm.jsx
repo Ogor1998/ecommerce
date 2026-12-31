@@ -200,7 +200,17 @@ const ProductForm = () => {
                   variant="contained"
                   type="submit"
                   disabled={saving}
-                  startIcon={saving ? <CircularProgress /> : <AddIcon />}
+                  startIcon={
+                    saving ? (
+                      <CircularProgress
+                        size={18}
+                        color="inherit"
+                        thickness={4}
+                      />
+                    ) : (
+                      <AddIcon />
+                    )
+                  }
                 >
                   {saving ? "Saving" : "Save"}
                 </Button>

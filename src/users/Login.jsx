@@ -1,17 +1,25 @@
-import { Box, Button, Paper, TextField, Typography } from "@mui/material";
+import {
+  Box,
+  Button,
+  Paper,
+  TextField,
+  Typography,
+  CircularProgress,
+} from "@mui/material";
 import { useEffect, useState } from "react";
 import Password from "../components/reuseable/Password";
 import { useNotification } from "../context/NotificationContext";
 import { useAuth } from "../context/AuthContext";
 import { replace, useLocation, useNavigate } from "react-router-dom";
 import AlertBox from "../components/common/AlertBox";
-import axios from "axios";
+
 import "./Login.css";
-// import AntigravityUsage from "../components/reuseable/AntigravityUsage"
+
 import AccountCircleIcon from "@mui/icons-material/AccountCircle";
 import { NavLink } from "react-router-dom";
 import { useSearchParams } from "react-router-dom";
 import { login } from "../api/users";
+import LoginIcon from "@mui/icons-material/Login";
 
 export default function Login() {
   const { setMessage, message } = useNotification();
@@ -19,6 +27,7 @@ export default function Login() {
   const location = useLocation();
   const [errors, setErrors] = useState({});
   const [searchParams, setSearchParams] = useSearchParams();
+  const [loading, setLoading] = useState(false);
 
   const [formData, setFormData] = useState({
     username: "",
@@ -64,6 +73,7 @@ export default function Login() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
+    setLoading(true);
     try {
       const res = await login(formData);
       if (res.data?.isLoggedIn || res.data?.user) {
@@ -93,6 +103,8 @@ export default function Login() {
         text: err?.response?.data?.message,
         severity: "error",
       });
+    } finally {
+      setLoading(false);
     }
   };
   return (
@@ -160,8 +172,20 @@ export default function Login() {
           errors={errors}
           handleChange={handleChange}
         />
-        <Button type="submit" variant="contained" fullWidth>
-          Login
+
+        <Button
+          variant="contained"
+          type="submit"
+          disabled={loading}
+          startIcon={
+            loading ? (
+              <CircularProgress size={18} color="inherit" thickness={4} />
+            ) : (
+              <LoginIcon />
+            )
+          }
+        >
+          {loading ? "Logging in" : "Login"}
         </Button>
 
         <Typography variant="h6" sx={{ fontSize: "1.4rem" }} gutterBottom>
