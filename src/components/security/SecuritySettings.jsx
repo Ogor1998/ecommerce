@@ -237,7 +237,7 @@ const SecuritySettings = () => {
         sx={{
           boxSizing: "border-box",
           padding: "24px",
-          backgroundColor: "FECACA",
+          backgroundColor: "##FECACA",
           borderRadius: "12px",
           display: "flex",
           justifyContent: "space-between",

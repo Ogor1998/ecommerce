@@ -113,7 +113,6 @@ export default function Shop({ setShowCart }) {
   useEffect(() => {
     const fetchCat = async () => {
       const res = await fetchCategories();
-      console.log(res.data);
       setCategories(res.data);
     };
     fetchCat();

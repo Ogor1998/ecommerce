@@ -19,7 +19,7 @@ import IosShareIcon from "@mui/icons-material/IosShare";
 import { TbCurrencyNaira } from "react-icons/tb";
 import PersonAddAltIcon from "@mui/icons-material/PersonAddAlt";
 import { changeTolocalCurrency } from "../../../utils/changeTolocalCurrency";
-import BreakDownCards from "../../reuseable/BreakDownCards";
+import BreakDownCards from "../overview/components/BreakDownCards";
 import RepeatIcon from "@mui/icons-material/Repeat";
 import PeopleIcon from "@mui/icons-material/People";
 import { useSearchParams } from "react-router-dom";

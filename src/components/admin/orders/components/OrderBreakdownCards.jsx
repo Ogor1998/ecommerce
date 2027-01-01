@@ -1,7 +1,7 @@
 import React from "react";
 import { Box, Grid, Paper, Typography } from "@mui/material";
 
-const BreakDownCards = ({ topItems }) => {
+const OrderBreakdownCards = ({ topItems }) => {
   return (
     <Grid container spacing={2}>
       {topItems.map((item, index) => {
@@ -23,6 +23,7 @@ const BreakDownCards = ({ topItems }) => {
                 backgroundColor: "#FFFFFF",
                 height: "100%",
                 boxSizing: "border-box",
+                backgroundColor: item.backgroundColor,
               }}
             >
               <Box
@@ -53,6 +54,19 @@ const BreakDownCards = ({ topItems }) => {
               >
                 {item.value}
               </Typography>
+              <Typography
+                sx={{
+                  // fontWeight: 700,
+                  fontSize: { xs: "0.5rem", md: "0.75rem" },
+                  color: item.subtitle.color || "#111827",
+                  backgroundColor: item.subtitle.backgroundColor || "",
+                  padding: item.subtitle.padding,
+                  borderRadius: item.subtitle.borderRadius,
+                  textAlign: "left",
+                }}
+              >
+                {item.subtitle.text}
+              </Typography>
             </Paper>
           </Grid>
         );
@@ -61,4 +75,4 @@ const BreakDownCards = ({ topItems }) => {
   );
 };
 
-export default BreakDownCards;
+export default OrderBreakdownCards;

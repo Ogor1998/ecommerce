@@ -13,7 +13,7 @@ import PaymentIcon from "@mui/icons-material/Payment";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import DoDisturbIcon from "@mui/icons-material/DoDisturb";
 import DateRangeDropdown from "../shared/DateRangeDropDown";
-import BreakDownCards from "../../reuseable/BreakDownCards";
+import BreakDownCards from "./components/BreakDownCards";
 import RevenueBarChartCard from "./components/RevenueBarChartCard";
 import NeedsAttentionCard from "./components/NeedsAttentionCard";
 import LowStockItemsList from "./components/LowStockItemsList";
@@ -27,6 +27,7 @@ import {
 } from "../../../utils/overviewStyles";
 
 import { useAuth } from "../../../context/AuthContext";
+import { color } from "framer-motion";
 
 const iconChip = (color, backgroundColor) => ({
   color,
@@ -57,24 +58,38 @@ const AdminOverview = () => {
       value: changeTolocalCurrency(orderNumbers.orderTotal),
       icon: TbCurrencyNaira,
       style: iconChip("#16A34A", "#DCFCE7"),
+      subtitle: "Needs action",
     },
     {
       title: "Orders",
       value: orderNumbers.totalOrders, // was ordersToFulfill: that is the fulfil count, not total orders
       icon: ShoppingCartIcon,
       style: iconChip("#1D4ED8", "#DBEAFE"),
+      backgroundColor: "#FEF3C7",
+      subtitle: {
+        text: "Needs action",
+        color: "#B45309",
+      },
     },
     {
       title: "Customers",
       value: orderNumbers.totalCustomers,
       icon: PeopleIcon,
       style: iconChip("#B45309", "#FEF3C7"),
+      subtitle: {
+        text: "Needs action",
+        color: "#B45309",
+      },
     },
     {
       title: "Avg. order value",
       value: changeTolocalCurrency(orderNumbers.avgOrder), // was hardcoded 1234
       icon: SellIcon,
       style: iconChip("#374151", "#F3F4F6"),
+      subtitle: {
+        text: "Needs action",
+        color: "#B45309",
+      },
     },
   ];
 

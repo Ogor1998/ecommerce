@@ -6,8 +6,9 @@ const { getCloudinaryPublicId } = require("../utils/getCloudinaryPublicId");
 const User = require("../models/User");
 
 module.exports.allProducts = async (req, res) => {
+  const parsed = Number(req.query.limit);
   const page = Math.max(Number(req.query.page) || 1, 1);
-  const limit = Math.min(Number(req.query.limit) || 6, 50); // cap it
+  const limit = Math.min(Math.max(parsed || 6, 1), 50);
   const skip = (page - 1) * limit;
 
   const { q, category, minPrice, maxPrice, inStock } = req.query;

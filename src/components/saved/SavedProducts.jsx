@@ -4,15 +4,16 @@ import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import { deleteSavedProduct, getSavedProduct } from "../../api/products";
 import { useNotification } from "../../context/NotificationContext";
 import SavedItemCard from "./components/SavedItemCard";
-import { addCart } from "../../api/carts";
 import NoSavedItems from "./components/NoSavedItems";
 import { useProfile } from "../../context/ProfileContext";
+import { useCart } from "../../context/CartContext";
 
 const SavedProducts = () => {
   const [savedItems, setSetSavedItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const { setMessage } = useNotification();
   const { setProfile } = useProfile();
+  const { addToCart } = useCart();
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -49,9 +50,10 @@ const SavedProducts = () => {
 
   const handleAddtoCart = async () => {
     try {
-      await Promise.all([
-        savedItems.map(async (item) => await addCart(item._id)),
-      ]);
+      const res = await Promise.all(
+        savedItems.map((item) => addToCart(item._id)),
+      );
+      console.log(res.data);
       setMessage({
         text: "All items were added to cart",
         severity: "success",

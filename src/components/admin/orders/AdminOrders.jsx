@@ -27,27 +27,22 @@ import {
 import { useNotification } from "../../../context/NotificationContext";
 import { changeTolocalCurrency } from "../../../utils/changeTolocalCurrency";
 import OrdersTable from "./components/OrdersTable";
-import LocalShippingIcon from "@mui/icons-material/LocalShipping";
+
 import BulkFulfillmentDropdown from "./components/BulkFulfillmentDropdown";
 import OrdersDrawer from "./components/OrdersDrawer";
 import { useAdmin } from "../../../context/AdminContext";
+import OrderBreakdownCards from "./components/OrderBreakdownCards";
+import {
+  sortOptions,
+  iconChip,
+  statusTabs,
+} from "../../../utils/adminOrdersExtras";
+import { TbCurrencyNaira } from "react-icons/tb";
 
-const statusTabs = [
-  { value: "all", label: "All" },
-  { value: "paid", label: "Paid/Unfulfilled" },
-  { value: "shipped", label: "Shipped" },
-  { value: "delivered", label: "Delivered" },
-  { value: "processing", label: "Processing" },
-  { value: "unpaid", label: "Unpaid/Failed" },
-];
+import Inventory2Icon from "@mui/icons-material/Inventory2";
+import ReplayIcon from "@mui/icons-material/Replay";
 
-const sortOptions = [
-  { value: "-createdAt", label: "Newest" },
-  { value: "price", label: "Price: low to high" },
-  { value: "-price", label: "Price: high to low" },
-  { value: "stock", label: "Stock: low to high" },
-  { value: "name", label: "Name: A to Z" },
-];
+import LocalShippingIcon from "@mui/icons-material/LocalShipping";
 
 const AdminOrders = () => {
   const [open, setOpen] = useState(false);
@@ -140,6 +135,58 @@ const AdminOrders = () => {
     );
   };
 
+  const topItems = [
+    {
+      title: "Total Revenue (Paid)",
+      value: changeTolocalCurrency(orderNumbers.orderTotal),
+      icon: TbCurrencyNaira,
+      style: iconChip("#16A34A", "#DCFCE7"),
+      subtitle: {
+        text: "+12.4% vs last week",
+        color: "#16A34A",
+        backgroundColor: "#DCFCE7",
+        borderRadius: "999px",
+        padding: "4px 10px",
+      },
+    },
+    {
+      title: "Orders to Fulfill",
+      value: orderNumbers.ordersToFulfill, // was ordersToFulfill: that is the fulfil count, not total orders
+      icon: Inventory2Icon,
+      style: iconChip("#B45309", "#FEF3C7"),
+      backgroundColor: "#FEF3C7",
+      subtitle: {
+        text: "Needs action",
+        color: "#B45309",
+        backgroundColor: "#FDE68A",
+        borderRadius: "999px",
+        padding: "4px 10px",
+      },
+    },
+    {
+      title: "In Transit / Shipped",
+      value: orderNumbers.ordersShipped,
+      icon: LocalShippingIcon,
+      style: iconChip("#1D4ED8", "#DBEAFE"),
+      subtitle: {
+        text: "On the way to customers",
+
+        // color: "#B45309",
+      },
+    },
+    {
+      title: "Refunded / Cancelled",
+      value: orderNumbers.ordersRefunded, // was hardcoded 1234
+      icon: ReplayIcon,
+      style: iconChip("#DC2626", "#FEE2E2"),
+      subtitle: {
+        text: "Last 7 days",
+
+        // color: "#B45309",
+      },
+    },
+  ];
+
   return (
     <Box
       sx={{
@@ -163,32 +210,7 @@ const AdminOrders = () => {
         </Button>
       </Box>
 
-      <Box
-        sx={{
-          width: "100%",
-          display: "grid",
-          gridTemplateColumns:
-            "repeat(auto-fill, minmax(min(250px, 100%), 1fr))",
-          gap: 2,
-        }}
-      >
-        <HeadingCards
-          title={"Total Revenue (Paid)"}
-          number={changeTolocalCurrency(orderNumbers.orderTotal)}
-        />
-        <HeadingCards
-          title={"Orders to fufill"}
-          number={orderNumbers.ordersToFulfill}
-        />
-        <HeadingCards
-          title={"In transit/shipped"}
-          number={orderNumbers.ordersShipped}
-        />
-        <HeadingCards
-          title={"Refunded / Cancelled"}
-          number={orderNumbers.ordersRefunded}
-        />
-      </Box>
+      <OrderBreakdownCards topItems={topItems} />
 
       <Paper>
         <Stack
