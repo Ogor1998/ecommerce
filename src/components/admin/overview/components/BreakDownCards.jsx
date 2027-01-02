@@ -44,7 +44,6 @@ const BreakDownCards = ({ topItems }) => {
                 </Typography>
                 {IconComponent && <IconComponent style={item.style} />}
               </Box>
-
               <Typography
                 sx={{
                   fontWeight: 700,
@@ -54,15 +53,17 @@ const BreakDownCards = ({ topItems }) => {
               >
                 {item.value}
               </Typography>
-              <Typography
-                sx={{
-                  // fontWeight: 700,
-                  fontSize: { xs: "0.5rem", md: "0.75rem" },
-                  color: item.subtitle.color || "#111827",
-                }}
-              >
-                {item.subtitle.text}
-              </Typography>
+              {item.subtitle && (
+                <Typography
+                  sx={{
+                    // fontWeight: 700,
+                    fontSize: { xs: "0.5rem", md: "0.75rem" },
+                    color: item.subtitle.color || "#111827",
+                  }}
+                >
+                  {item.subtitle.text}
+                </Typography>
+              )}
             </Paper>
           </Grid>
         );

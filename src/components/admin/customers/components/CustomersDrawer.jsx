@@ -10,6 +10,7 @@ import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import { useNotification } from "../../../../context/NotificationContext";
 import { changeTolocalCurrency } from "../../../../utils/changeTolocalCurrency";
 import CheckIcon from "@mui/icons-material/Check";
+import DoDisturbIcon from "@mui/icons-material/DoDisturb";
 
 // Inside your component:
 export default function CustomersDrawer({
@@ -54,15 +55,18 @@ export default function CustomersDrawer({
   };
 
   const formatShippingAddress = () => {
-    const addr = selectCustomer?.shippingAddress || {};
+    const addr =
+      selectCustomer?.shippingAddress?.find((item) => item.main) ||
+      selectCustomer?.shippingAddress?.[0];
+
     const customerName = addr?.firstname || addr?.lastname || "";
     const phone = selectCustomer?.phone_number || addr?.phone_number || "";
     const lines = [
       customerName,
-      phone,
-      addr.lineOne,
-      addr.lineTwo,
-      [addr.city, addr.state].filter(Boolean).join(", "),
+      // p/hone,
+      addr?.lineOne,
+      addr?.lineTwo,
+      [addr?.city, addr?.state].filter(Boolean).join(", "),
     ].filter(Boolean);
 
     return lines.join("\n");
@@ -81,7 +85,17 @@ export default function CustomersDrawer({
   return (
     <div>
       <Drawer anchor="right" open={open} onClose={toggleDrawer(false)}>
-        <Box sx={{ width: "480px", p: 2 }} role="presentation">
+        <Box
+          sx={{
+            width: "480px",
+            p: 2,
+            minHeight: "100vh",
+            display: "flex", // <-- ADD THIS
+            flexDirection: "column", // <-- ADD THIS
+            boxSizing: "border-box", // <-- RECOMMENDED: Prevents p: 2 + 100vh from causing an unnecessary scrollbar
+          }}
+          role="presentation"
+        >
           <Stack
             sx={{
               display: "flex",
@@ -123,52 +137,81 @@ export default function CustomersDrawer({
               <CloseIcon />
             </IconButton>
           </Stack>
-          <Stack
-            sx={{
-              display: "flex",
-              //   justifyContent: "space-between",
-              alignItems: "center",
-              gap: "10px",
-              m: 2,
-            }}
-            direction="row"
-          >
-            {/* <PaymentStatusBadge status={selectCustomer?.paymentStatus} />
-            <FulfillmentStatusBadge status={selectCustomer?.status} /> */}
-            <Typography variant="body1" color="initial">
-              {formatTime(selectCustomer?.createdAt)}
-            </Typography>
-          </Stack>
+
           <Divider />
-
-          <Stack sx={{ display: "flex", m: 2, gap: "14px" }}>
-            <Typography variant="body1" sx={{ color: "#6B7280" }}>
-              Fulfillment
-            </Typography>
-
-            <Box sx={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-              <Typography
-                component="label"
-                htmlFor="order-status-select"
-                variant="body2"
-                fontWeight={500}
-              >
-                Order Status
-              </Typography>
-            </Box>
+          <Stack sx={{ padding: "20px" }}>
+            <Grid
+              container
+              spacing={0}
+              sx={{
+                border: "1px solid #ccc",
+                borderRadius: "12px",
+                boxSizing: "border-box",
+                alignItems: "center",
+              }}
+            >
+              <Grid size={4}>
+                <Box sx={{ p: 2, textAlign: "center" }}>
+                  <Typography
+                    variant="body1"
+                    color="initial"
+                    sx={{ fontSize: "11px" }}
+                  >
+                    Total Spent
+                  </Typography>
+                  <Typography variant="body1" color="initial">
+                    {changeTolocalCurrency(selectCustomer.totalSpent ?? 0)}
+                  </Typography>
+                </Box>
+              </Grid>
+              <Grid size={4}>
+                <Box
+                  sx={{
+                    p: 2,
+                    textAlign: "center",
+                    borderLeft: "0.4px solid #000",
+                    borderRight: "0.4px solid #000",
+                  }}
+                >
+                  <Typography
+                    variant="body1"
+                    color="initial"
+                    sx={{ fontSize: "11px" }}
+                  >
+                    Paid Orders
+                  </Typography>
+                  <Typography variant="body1" color="initial">
+                    {selectCustomer.ordersCount ?? 0}
+                  </Typography>
+                </Box>
+              </Grid>
+              <Grid size={4}>
+                <Box sx={{ p: 2, textAlign: "center" }}>
+                  <Typography
+                    variant="body1"
+                    color="initial"
+                    sx={{ fontSize: "11px" }}
+                  >
+                    Avg. Order Value
+                  </Typography>
+                  <Typography variant="body1" color="initial">
+                    0
+                  </Typography>
+                </Box>
+              </Grid>
+            </Grid>
           </Stack>
-
           <Divider />
 
           <Stack sx={{ display: "flex", m: 2, gap: "14px" }}>
             <Typography variant="body1" sx={{ fontSize: "11px" }}>
-              CUSTOMER & SHIPPING
+              SAVED SHIPPING ADDRESSES
             </Typography>
 
             <Paper
               sx={{
                 width: "432px",
-                // height: "169px",
+                height: "113px",
                 boxSizing: "border-box",
                 padding: "16px",
                 display: "flex",
@@ -226,78 +269,54 @@ export default function CustomersDrawer({
                 variant="body1"
                 sx={{ color: "#4B5563", fontSize: "13px" }}
               >
-                {mainAddress?.lineOne}, {mainAddress?.lineTwo}
+                {formatShippingAddress()} State
               </Typography>
-              <Typography
-                variant="body1"
-                sx={{ color: "#4B5563", fontSize: "13px" }}
-              >
-                {mainAddress?.city}, {mainAddress?.state} State
-              </Typography>
-              <Grid
-                container
-                spacing={0}
-                sx={{
-                  border: "1px solid #ccc",
-                  borderRadius: "12px",
-                  boxSizing: "border-box",
-                  alignItems: "center",
-                }}
-              >
-                <Grid size={4}>
-                  <Box sx={{ p: 2, textAlign: "center" }}>
-                    <Typography
-                      variant="body1"
-                      color="initial"
-                      sx={{ fontSize: "11px" }}
-                    >
-                      Total Spent
-                    </Typography>
-                    <Typography variant="body1" color="initial">
-                      {changeTolocalCurrency(selectCustomer.totalSpent ?? 0)}
-                    </Typography>
-                  </Box>
-                </Grid>
-                <Grid size={4}>
-                  <Box sx={{ p: 2, textAlign: "center" }}>
-                    <Typography
-                      variant="body1"
-                      color="initial"
-                      sx={{ fontSize: "11px" }}
-                    >
-                      Paid Orders
-                    </Typography>
-                    <Typography variant="body1" color="initial">
-                      {selectCustomer.ordersCount ?? 0}
-                    </Typography>
-                  </Box>
-                </Grid>
-                <Grid size={4}>
-                  <Box sx={{ p: 2, textAlign: "center" }}>
-                    <Typography
-                      variant="body1"
-                      color="initial"
-                      sx={{ fontSize: "11px" }}
-                    >
-                      Avg. Order Value
-                    </Typography>
-                    <Typography variant="body1" color="initial">
-                      0
-                    </Typography>
-                  </Box>
-                </Grid>
-              </Grid>
             </Paper>
           </Stack>
+          <Stack sx={{ height: "350px", padding: "20px" }}>
+            <Box sx={{ display: "flex", justifyContent: "space-between" }}>
+              <Typography variant="body1" color="initial">
+                Recent Orders
+              </Typography>
+              <Typography variant="body1" color="initial">
+                View All
+              </Typography>
+            </Box>
+          </Stack>
 
-          <Button
-            variant="outlined"
-            fullWidth
-            sx={{ mt: 2 }}
-            onClick={toggleDrawer(false)}
+          <Box
+            sx={{
+              height: "123px",
+              display: "flex",
+              marginTop: "auto",
+              flexDirection: "column",
+              padding: "20px",
+              gap: "10px",
+              backgroundColor: "#F9FAFB",
+            }}
           >
-            Close
-          </Button>
+            <Typography
+              variant="body1"
+              sx={{ color: "#6B7280", fontSize: "11px", fontWeight: "500" }}
+            >
+              ADMIN ACCOUNT CONTROLS
+            </Typography>
+
+            <Button
+              color="error"
+              variant="outlined"
+              startIcon={<DoDisturbIcon />}
+            >
+              Suspend Account
+            </Button>
+            <Typography
+              variant="body1"
+              sx={{ color: "#6B7280", fontSize: "12px" }}
+            >
+              Restricts login and checkout. Order history and payment records
+              are kept.
+            </Typography>
+          </Box>
         </Box>
       </Drawer>
     </div>
