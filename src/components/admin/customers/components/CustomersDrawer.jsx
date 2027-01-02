@@ -11,6 +11,9 @@ import { useNotification } from "../../../../context/NotificationContext";
 import { changeTolocalCurrency } from "../../../../utils/changeTolocalCurrency";
 import CheckIcon from "@mui/icons-material/Check";
 import DoDisturbIcon from "@mui/icons-material/DoDisturb";
+import { adminCustomersRecentOrders } from "../../../../api/admin";
+import RecentOrdersItems from "./RecentOrdersItems";
+import { Link as RouterLink } from "react-router-dom";
 
 // Inside your component:
 export default function CustomersDrawer({
@@ -24,6 +27,7 @@ export default function CustomersDrawer({
   const [customerStatus, setCustomerStatus] = useState(
     selectCustomer?.status || "",
   );
+  const [userRecentOrders, setUserRecentOrders] = useState(null);
   //   const currentOption = statusOptions.find(
   //     (opt) => opt.value === orderStatus,
   //   ) || {
@@ -33,6 +37,24 @@ export default function CustomersDrawer({
   //     dot: "#6B7280",
   //   };
 
+  useEffect(() => {
+    const fetchData = async () => {
+      if (!selectCustomer) return;
+      try {
+        const res = await adminCustomersRecentOrders(selectCustomer?._id);
+        setUserRecentOrders(res.data);
+        console.log(res.data);
+      } catch (err) {
+        setMessage({
+          text: err?.response?.data?.message,
+          severity: "error",
+        });
+      }
+    };
+    fetchData();
+  }, [selectCustomer]);
+
+  console.log("this is selectedCustomer", selectCustomer);
   const [copied, setCopied] = useState(false);
   const copyToClipboard = async (e, text, successMsg) => {
     e.stopPropagation();
@@ -92,7 +114,8 @@ export default function CustomersDrawer({
             minHeight: "100vh",
             display: "flex", // <-- ADD THIS
             flexDirection: "column", // <-- ADD THIS
-            boxSizing: "border-box", // <-- RECOMMENDED: Prevents p: 2 + 100vh from causing an unnecessary scrollbar
+            boxSizing: "border-box",
+            gap: "10px",
           }}
           role="presentation"
         >
@@ -139,7 +162,7 @@ export default function CustomersDrawer({
           </Stack>
 
           <Divider />
-          <Stack sx={{ padding: "20px" }}>
+          <Stack>
             <Grid
               container
               spacing={0}
@@ -148,18 +171,21 @@ export default function CustomersDrawer({
                 borderRadius: "12px",
                 boxSizing: "border-box",
                 alignItems: "center",
+                backgroundColor: "#F9FAFB",
               }}
             >
               <Grid size={4}>
                 <Box sx={{ p: 2, textAlign: "center" }}>
                   <Typography
                     variant="body1"
-                    color="initial"
-                    sx={{ fontSize: "11px" }}
+                    sx={{ fontSize: "11px", color: "#6B7280" }}
                   >
                     Total Spent
                   </Typography>
-                  <Typography variant="body1" color="initial">
+                  <Typography
+                    variant="body1"
+                    sx={{ fontWeight: "700", fontSize: "17px" }}
+                  >
                     {changeTolocalCurrency(selectCustomer.totalSpent ?? 0)}
                   </Typography>
                 </Box>
@@ -175,12 +201,14 @@ export default function CustomersDrawer({
                 >
                   <Typography
                     variant="body1"
-                    color="initial"
-                    sx={{ fontSize: "11px" }}
+                    sx={{ fontSize: "11px", color: "#6B7280" }}
                   >
                     Paid Orders
                   </Typography>
-                  <Typography variant="body1" color="initial">
+                  <Typography
+                    variant="body1"
+                    sx={{ fontWeight: "700", fontSize: "17px" }}
+                  >
                     {selectCustomer.ordersCount ?? 0}
                   </Typography>
                 </Box>
@@ -189,13 +217,15 @@ export default function CustomersDrawer({
                 <Box sx={{ p: 2, textAlign: "center" }}>
                   <Typography
                     variant="body1"
-                    color="initial"
-                    sx={{ fontSize: "11px" }}
+                    sx={{ fontSize: "11px", color: "#6B7280" }}
                   >
                     Avg. Order Value
                   </Typography>
-                  <Typography variant="body1" color="initial">
-                    0
+                  <Typography
+                    variant="body1"
+                    sx={{ fontWeight: "700", fontSize: "17px" }}
+                  >
+                    {changeTolocalCurrency(selectCustomer.avgOrderValue ?? 0)}
                   </Typography>
                 </Box>
               </Grid>
@@ -273,15 +303,34 @@ export default function CustomersDrawer({
               </Typography>
             </Paper>
           </Stack>
-          <Stack sx={{ height: "350px", padding: "20px" }}>
+          <Stack sx={{ height: "350px", padding: "20px", gap: "4px" }}>
             <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-              <Typography variant="body1" color="initial">
+              <Typography
+                variant="body1"
+                sx={{ color: "#6B7280", fontWeight: "500", fontSize: "11px" }}
+              >
                 Recent Orders
               </Typography>
-              <Typography variant="body1" color="initial">
+
+              <Typography
+                component={RouterLink}
+                to="/admin/orders"
+                sx={{
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  color: "#1D4ED8",
+                  textDecoration: "none",
+                  "&:hover": { textDecoration: "underline" },
+                }}
+              >
                 View All
               </Typography>
             </Box>
+            <Stack divider={<Divider flexItem />} spacing={1.5}>
+              {userRecentOrders?.map((item) => (
+                <RecentOrdersItems item={item} key={item._id} />
+              ))}
+            </Stack>
           </Stack>
 
           <Box

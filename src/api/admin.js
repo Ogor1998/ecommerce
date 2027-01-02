@@ -12,6 +12,9 @@ export const adminCustomers = (specs = {}) => {
   const params = specs.params ?? specs;
   return api.get(`/admin/customers`, { params });
 };
+export const adminCustomersRecentOrders = (id) => {
+  return api.get(`/admin/customers/${id}`);
+};
 export const adminUpdateOrderStatus = (orderId, status) => {
   return api.post(`/admin/${orderId}/status`, { status });
 };

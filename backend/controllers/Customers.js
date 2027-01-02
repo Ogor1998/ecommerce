@@ -1,3 +1,4 @@
+const { default: mongoose } = require("mongoose");
 const Order = require("../models/Order");
 const User = require("../models/User");
 
@@ -77,8 +78,6 @@ module.exports.customerStats = async (req, res) => {
           $lookup: {
             from: "orders",
             let: { userId: "$_id" },
-            localField: "_id",
-            foreignField: "user", // Change to "userId" or "customer" if named differently in Order.js
             pipeline: [
               {
                 $match: {
@@ -96,6 +95,7 @@ module.exports.customerStats = async (req, res) => {
             totalSpent: { $sum: "$validOrders.totalAmount" },
             ordersCount: { $size: "$validOrders" },
             lastOrderAt: { $max: "$validOrders.createdAt" },
+            avgOrderValue: { $avg: "$validOrders.totalAmount" },
           },
         },
         { $match: postLookupMatch },
@@ -149,6 +149,9 @@ module.exports.customerStats = async (req, res) => {
     const totalOrder = revenueStats[0]?.ordersCount || 0;
     // 5. Restored optional chaining `?.` to prevent TypeError when no orders exist
     const lastOrder = revenueStats[0]?.lastOrderAt || null;
+    // const avgOrder = revenueStats[0]?.avgOrderValue || null;
+
+    // console.log("this is the average order", avgOrder);
 
     res.status(200).json({
       users,
@@ -159,6 +162,7 @@ module.exports.customerStats = async (req, res) => {
         totalSpent,
         totalOrder,
         lastOrder,
+        // avgOrder,
       },
       total: filteredTotal,
       totalPages: Math.ceil(filteredTotal / limit),
@@ -171,4 +175,26 @@ module.exports.customerStats = async (req, res) => {
       error: err.message,
     });
   }
+};
+
+module.exports.customerRecentOrders = async (req, res) => {
+  const { id } = req.params;
+
+  const validId = mongoose.Types.ObjectId.isValid(id);
+  if (!validId) {
+    return res.status(400).json({
+      message: "This is not a valid id",
+    });
+  }
+  const orders = await Order.find({ user: id })
+    .select("paymentStatus paymentReference items totalAmount createdAt")
+    .limit(5)
+    .sort("-createdAt");
+  if (!orders) {
+    return res.json({
+      message: "No orders yet",
+    });
+  }
+
+  res.json(orders);
 };
